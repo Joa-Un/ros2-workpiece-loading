@@ -21,7 +21,9 @@ def generate_launch_description():
 
     # World file
     world_file = os.path.join(
-        get_package_share_directory("franka_description"), "world", "sensor_world.sdf"
+        get_package_share_directory("workpiece_bringup"),
+        "worlds",
+        "workpiece_loading_world.sdf"
     )
 
     # RViz config file
