@@ -1,9 +1,8 @@
-<?xml version="1.0"?>
 <library path="workpiece_control">
-  <class
-    name="workpiece_control/AdmittanceController"
-    type="workpiece::AdmittanceController"
-    base_class_type="controller_interface::ControllerInterface">
-    <description>Admittance controller for FR3</description>
+  <class name="workpiece_control/PotentialFieldController" type="workpiece_control::PotentialFieldController" base_class_type="controller_interface::ControllerInterface">
+    <description>Task-space attraction with joint-limit and obstacle repulsion.</description>
+  </class>
+  <class name="workpiece_control/AdmittanceController" type="workpiece::AdmittanceController" base_class_type="controller_interface::ControllerInterface">
+    <description>Task-space admittance controller for compliant insertion.</description>
   </class>
 </library>

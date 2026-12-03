@@ -453,18 +453,18 @@ CallbackReturn PotentialFieldController::on_configure(
 }
 
 controller_interface::InterfaceConfiguration
-PotentialFieldController::command_interface_configuration() const {
-    controller_interface::InterfaceConfiguration config;
-    config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
+PotentialFieldController::command_interface_configuration() const
+{
+  controller_interface::InterfaceConfiguration config;
+  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
 
-    for (const auto & jname : joint_names_) {
-        for (const auto & interface_type : command_interface_types_) {
-            config.names.push_back(jname + "/" + interface_type);
-        }
+  for (const auto & joint : joint_names_) {
+    for (const auto & interface_type : command_interface_types_) {
+        config.names.push_back(joint + "/" + interface_type);
     }
-    return config;
+  }
+  return config;
 }
-
 controller_interface::InterfaceConfiguration
 PotentialFieldController::state_interface_configuration() const {
     controller_interface::InterfaceConfiguration config;

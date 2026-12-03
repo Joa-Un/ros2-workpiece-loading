@@ -1,83 +1,79 @@
-import os
-from ament_index_python.packages import get_package_share_directory
 
+import os
+
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable, RegisterEventHandler
+from launch.actions import (
+    IncludeLaunchDescription,
+    RegisterEventHandler,
+    SetEnvironmentVariable,
+)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, FindExecutable, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
+
 def generate_launch_description():
-    # Initialize controller arguments
-    initial_joint_controllers = PathJoinSubstitution(
+    controller_config = PathJoinSubstitution(
         [
             FindPackageShare("workpiece_bringup"),
             "config",
-            "franka_controllers.yaml"
+            "franka_controllers_apf.yaml",
         ]
     )
 
-    # World file
     world_file = os.path.join(
         get_package_share_directory("workpiece_bringup"),
         "worlds",
-        "workpiece_loading_world.sdf"
+        "workpiece_loading_world.sdf",
     )
 
-    # RViz config file
     rviz_config = PathJoinSubstitution(
         [FindPackageShare("franka_description"), "config", "config.rviz"]
     )
 
-    # Find the robot description file
     robot_description_xacro = Command(
         [
             PathJoinSubstitution([FindExecutable(name="xacro")]),
             " ",
             PathJoinSubstitution(
-                [FindPackageShare("franka_description"),
-                 "urdf",
-                 "effort_fr3_arm.urdf.xacro"]
+                [
+                    FindPackageShare("franka_description"),
+                    "urdf",
+                    "effort_fr3_arm.urdf.xacro",
+                ]
             ),
             " ",
             "sim_ignition:=true",
             " ",
+            "end_effector:=gripper",
+            " ",
             "simulation_controllers:=",
-            initial_joint_controllers,
+            controller_config,
             " ",
             "effort_commands:=true",
         ]
     )
+
     robot_description = {"robot_description": robot_description_xacro}
 
-    # Nodes
-    robot_state_publisher_node = Node(
+    robot_state_publisher = Node(
         package="robot_state_publisher",
         executable="robot_state_publisher",
         output="both",
         parameters=[{"use_sim_time": True}, robot_description],
-        remappings=[("robot_description", "robot_description")]
     )
 
-    joint_state_broadcaster_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
+    gazebo = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            [FindPackageShare("ros_gz_sim"), "/launch/gz_sim.launch.py"]
+        ),
+        launch_arguments={"gz_args": f"-r -v 1 {world_file}"}.items(),
     )
 
-    admittance_controller_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=[
-            "admittance_controller",
-            "--controller-manager", "/controller_manager",
-        ],
-    )
-
-    # GZ nodes
-    gz_spawn_entity = Node(
+    spawn_robot = Node(
         package="ros_gz_sim",
         executable="create",
         output="screen",
@@ -91,39 +87,76 @@ def generate_launch_description():
         ],
     )
 
-    # launch arguments for Gazebo {args, world (- v 1 = log level)}
-    gz_launch_description = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            [FindPackageShare("ros_gz_sim"), "/launch/gz_sim.launch.py"]
-        ),
-        launch_arguments={"gz_args": f" -r -v 1 {world_file}"}.items(),
-    )
-
-    # RViz node
-    rviz_node = Node(
+    rviz = Node(
         package="rviz2",
         executable="rviz2",
         output="screen",
-        arguments=[
-            "-d",
-            rviz_config
-        ]
+        arguments=["-d", rviz_config],
+        parameters=[{"use_sim_time": True}],
     )
 
-    nodes_to_start = [
-        robot_state_publisher_node,
-        gz_spawn_entity,
-        gz_launch_description,
-        joint_state_broadcaster_spawner,
-        admittance_controller_spawner,
-        rviz_node,
-        SetEnvironmentVariable("IGN_GAZEBO_VERBOSE", "1"),
-    ]
+    joint_state_broadcaster_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "joint_state_broadcaster",
+            "--controller-manager",
+            "/controller_manager",
+        ],
+        output="screen",
+    )
 
-    return LaunchDescription([
-        SetEnvironmentVariable(
-            name="LIBGL_ALWAYS_SOFTWARE", # Forces Mesa to use software rendering instead of hardware acceleration
-            value="1"
-        ),
-        *nodes_to_start,
-    ])
+    # Start the potential-field controller active.
+    potential_field_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "potential_field_controller",
+            "--controller-manager",
+            "/controller_manager",
+        ],
+        output="screen",
+    )
+
+    # Load admittance, but leave it inactive until the task node switches to it.
+    admittance_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "admittance_controller",
+            "--inactive",
+            "--controller-manager",
+            "/controller_manager",
+        ],
+        output="screen",
+    )
+
+    # Load APF after the joint-state broadcaster is ready.
+    spawn_apf_after_broadcaster = RegisterEventHandler(
+        OnProcessExit(
+            target_action=joint_state_broadcaster_spawner,
+            on_exit=[potential_field_controller_spawner],
+        )
+    )
+
+    # Load admittance after APF has been loaded and activated.
+    spawn_admittance_after_apf = RegisterEventHandler(
+        OnProcessExit(
+            target_action=potential_field_controller_spawner,
+            on_exit=[admittance_controller_spawner],
+        )
+    )
+
+    return LaunchDescription(
+        [
+            SetEnvironmentVariable("LIBGL_ALWAYS_SOFTWARE", "1"),
+            SetEnvironmentVariable("IGN_GAZEBO_VERBOSE", "1"),
+            robot_state_publisher,
+            gazebo,
+            spawn_robot,
+            rviz,
+            spawn_apf_after_broadcaster,
+            spawn_admittance_after_apf,
+            joint_state_broadcaster_spawner,
+        ]
+    )

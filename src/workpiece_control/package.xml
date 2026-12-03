@@ -1,45 +1,32 @@
-<?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>workpiece_control</name>
-  <version>0.0.0</version>
-  <description>Workpiece control using admittance control</description>
-
-  <maintainer email="Joakim.Unha@tuni.fi">Joakim Unha</maintainer>
+  <version>0.2.0</version>
+  <description>FR3 controllers including joint velocity, potential-field and admittance control.</description>
+  <maintainer email="joakim.unha@tuni.fi">Joakim Unha</maintainer>
   <license>Apache-2.0</license>
-
-  <!-- Build system -->
   <buildtool_depend>ament_cmake</buildtool_depend>
-
-  <!-- ROS 2 -->
   <depend>rclcpp</depend>
   <depend>rclcpp_lifecycle</depend>
+  <depend>rcl_interfaces</depend>
   <depend>controller_interface</depend>
   <depend>pluginlib</depend>
-
-  <!-- Messages -->
-  <depend>sensor_msgs</depend>
+  <depend>realtime_tools</depend>
   <depend>geometry_msgs</depend>
-
-  <!-- Robot model and kinematics -->
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>custom_msgs</depend>
+  <depend>control_msgs</depend>
   <depend>urdf</depend>
-  <depend>kdl_parser</depend>
-  <depend>orocos_kdl</depend>
   <depend>eigen3_cmake_module</depend>
+  <depend>orocos_kdl_vendor</depend>
+  <depend>kdl_parser</depend>
   <depend>franka_kdl</depend>
-  <depend>franka_description</depend>
-
-  <!-- Simulation and hardware control -->
-  <depend>ros2_control</depend>
-  <depend>ros2_controllers</depend>
-  <depend>gazebo_ros2_control</depend>
-  <depend>ros_gz</depend>
-  <depend>gazebo_ros</depend>
-
-  <!-- Testing -->
+  <exec_depend>controller_manager</exec_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
-
   <export>
     <build_type>ament_cmake</build_type>
   </export>

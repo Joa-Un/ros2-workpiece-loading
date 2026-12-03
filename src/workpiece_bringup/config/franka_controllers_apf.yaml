@@ -1,0 +1,63 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 1000
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    joint_velocity_controller:
+      type: workpiece_control/JointVelocityController
+
+    potential_field_controller:
+      type: workpiece_control/PotentialFieldController
+
+    admittance_controller:
+      type: workpiece_control/AdmittanceController
+
+    gripper_controller:
+      type: forward_command_controller/ForwardCommandController
+
+/**:
+  ros__parameters:
+    root_link: "base"
+    tip_link: "fr3_hand_tcp"
+
+potential_field_controller:
+  ros__parameters:
+    joints: [fr3_joint1, fr3_joint2, fr3_joint3, fr3_joint4, fr3_joint5, fr3_joint6, fr3_joint7]
+    command_interfaces: [velocity]
+    state_interfaces: [position, velocity]
+
+    root_link: "base"
+    tip_link: "fr3_hand_tcp"
+
+    goal_topic: "/goal_pose"
+    obstacles_topic: "/obstacles"
+    goal_reached_topic: "/goal_reached"
+
+    task_gains: [2.0, 2.0, 2.0, 1.0, 1.0, 1.0]
+    max_linear_speed: 0.10
+    max_angular_speed: 0.40
+    max_joint_velocity: 0.35
+    position_tolerance: 0.008
+    orientation_tolerance: 0.04
+
+    robot_point_radius: 0.025
+    obstacle_influence_distance: 0.10
+    repulsion_gain: 0.8
+    joint_limit_margin: 0.20
+    joint_limit_gain: 0.15
+
+admittance_controller:
+  ros__parameters:
+    joints: [fr3_joint1, fr3_joint2, fr3_joint3, fr3_joint4, fr3_joint5, fr3_joint6, fr3_joint7]
+    command_interfaces: [effort]
+    state_interfaces: [position, velocity]
+    root_link: "base"
+    tip_link: "fr3_hand_tcp"
+    use_fake_wrench: true
+
+gripper_controller:
+  ros__parameters:
+    joints: [fr3_finger_joint1, fr3_finger_joint2]
+    interface_name: position
