@@ -21,8 +21,8 @@ find_package(orocos_kdl_vendor REQUIRED)
 find_package(kdl_parser REQUIRED)
 find_package(franka_kdl REQUIRED)
 
-add_library(${PROJECT_NAME} SHARED
-  src/potential_field_controller.cpp
+add_library(workpiece_control SHARED
+    src/admittance_controller.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC

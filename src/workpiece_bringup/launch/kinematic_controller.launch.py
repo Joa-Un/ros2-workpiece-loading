@@ -67,11 +67,11 @@ def generate_launch_description():
         arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
     )
 
-    potential_field_controller_spawner = Node(
+    admittance_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
         arguments=[
-            "potential_field_controller",
+            "admittance_controller",
             "--controller-manager", "/controller_manager",
         ],
     )
@@ -112,12 +112,12 @@ def generate_launch_description():
 
     nodes_to_start = [
         robot_state_publisher_node,
-        joint_state_broadcaster_spawner,
-        potential_field_controller_spawner,
         gz_spawn_entity,
         gz_launch_description,
+        joint_state_broadcaster_spawner,
+        admittance_controller_spawner,
         rviz_node,
-        SetEnvironmentVariable('IGN_GAZEBO_VERBOSE', '1'),
+        SetEnvironmentVariable("IGN_GAZEBO_VERBOSE", "1"),
     ]
 
     return LaunchDescription([
