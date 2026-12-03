@@ -67,37 +67,13 @@ def generate_launch_description():
         arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
     )
 
-    joint_velocity_controller_spawner = Node(
+    potential_field_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_velocity_controller", "--controller-manager", "/controller_manager"],
-    )
-
-    joint_space_kinematic_controller_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["joint_space_kinematic_controller", "--controller-manager", "/controller_manager"],
-    )
-
-    task_space_kinematic_controller_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=["task_space_kinematic_controller",
-                   "--controller-manager", "/controller_manager",
-                   "--inactive",
+        arguments=[
+            "potential_field_controller",
+            "--controller-manager", "/controller_manager",
         ],
-    )
-
-    # Preceding controller can only be spawned after the following controller exists
-    # Spawns both high-level controllers, but task space is inactive
-    kinematic_controller_spawner = RegisterEventHandler(
-        OnProcessExit(
-            target_action=joint_velocity_controller_spawner,
-            on_exit=[
-                joint_space_kinematic_controller_spawner,
-                task_space_kinematic_controller_spawner,
-            ]
-        )
     )
 
     # GZ nodes
@@ -137,8 +113,7 @@ def generate_launch_description():
     nodes_to_start = [
         robot_state_publisher_node,
         joint_state_broadcaster_spawner,
-        joint_velocity_controller_spawner,
-        kinematic_controller_spawner,
+        potential_field_controller_spawner,
         gz_spawn_entity,
         gz_launch_description,
         rviz_node,

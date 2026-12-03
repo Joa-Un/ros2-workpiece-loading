@@ -3,7 +3,7 @@ project(workpiece_bringup)
 
 find_package(ament_cmake REQUIRED)
 
-# Install launch files and configuration
+# Install launch files, configuration and simulation worlds
 install(
   DIRECTORY
     launch

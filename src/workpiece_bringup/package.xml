@@ -3,15 +3,19 @@
 <package format="3">
   <name>workpiece_bringup</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="joakim.unha@tuni.fi">student</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Bringup and simulation configuration for the workpiece loading robot.</description>
 
+  <maintainer email="joakim.unha@tuni.fi">Joakim Unha</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- Build system -->
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <depend>launch</depend>
-  <depend>launch_ros</depend>
+  <!-- Launch system -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
 
+  <!-- Testing -->
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
