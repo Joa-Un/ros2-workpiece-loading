@@ -25,17 +25,12 @@ WorkpieceTaskNode::WorkpieceTaskNode()
     goal_topic_ = declare_parameter<std::string>("goal_topic", "/goal_pose");
     goal_reached_topic_ = declare_parameter<std::string>("goal_reached_topic", "/goal_reached");
     obstacles_topic_ = declare_parameter<std::string>("obstacles_topic", "/obstacles");
-    gripper_topic_ = declare_parameter<std::string>(
-      "gripper_topic", "/gripper_controller/commands");
-    wrench_topic_ = declare_parameter<std::string>(
-      "wrench_topic", "/sensor_joint/force_torque/fake");
-    switch_service_ = declare_parameter<std::string>(
-      "switch_service", "/controller_manager/switch_controller");
+    gripper_topic_ = declare_parameter<std::string>("gripper_topic", "/gripper_controller/commands");
+    wrench_topic_ = declare_parameter<std::string>("wrench_topic", "/sensor_joint/force_torque/fake");
+    switch_service_ = declare_parameter<std::string>("switch_service", "/controller_manager/switch_controller");
 
-    approach_controller_ = declare_parameter<std::string>(
-      "approach_controller", "potential_field_controller");
-    admittance_controller_ = declare_parameter<std::string>(
-      "admittance_controller", "admittance_controller");
+    approach_controller_ = declare_parameter<std::string>("approach_controller", "potential_field_controller");
+    admittance_controller_ = declare_parameter<std::string>("admittance_controller", "admittance_controller");
 
     tray_x_ = declare_parameter<double>("tray_x", 0.45);
     tray_y_ = declare_parameter<double>("tray_y", -0.18);
@@ -54,27 +49,18 @@ WorkpieceTaskNode::WorkpieceTaskNode()
     gripper_settle_time_ = declare_parameter<double>("gripper_settle_time", 0.8);
     insertion_speed_ = declare_parameter<double>("insertion_speed", 0.0025);
     insertion_timeout_ = declare_parameter<double>("insertion_timeout", 45.0);
-    insertion_position_tolerance_ = declare_parameter<double>(
-      "insertion_position_tolerance", 0.005);
+    insertion_position_tolerance_ = declare_parameter<double>("insertion_position_tolerance", 0.005);
     max_insertion_force_ = declare_parameter<double>("max_insertion_force", 20.0);
 
-    finger_joint_1_ = declare_parameter<std::string>(
-      "finger_joint_1", "fr3_finger_joint1");
-    finger_joint_2_ = declare_parameter<std::string>(
-      "finger_joint_2", "fr3_finger_joint2");
-    gripper_position_tolerance_ = declare_parameter<double>(
-      "gripper_position_tolerance", 0.002);
-    gripper_closed_threshold_ = declare_parameter<double>(
-      "gripper_closed_threshold", 0.020);
-    gripper_confirmation_timeout_ = declare_parameter<double>(
-      "gripper_confirmation_timeout", 8.0);
-    gripper_command_repeat_interval_ = declare_parameter<double>(
-      "gripper_command_repeat_interval", 0.5);
+    finger_joint_1_ = declare_parameter<std::string>("finger_joint_1", "fr3_finger_joint1");
+    finger_joint_2_ = declare_parameter<std::string>("finger_joint_2", "fr3_finger_joint2");
+    gripper_position_tolerance_ = declare_parameter<double>("gripper_position_tolerance", 0.002);
+    gripper_closed_threshold_ = declare_parameter<double>("gripper_closed_threshold", 0.020);
+    gripper_confirmation_timeout_ = declare_parameter<double>("gripper_confirmation_timeout", 8.0);
+    gripper_command_repeat_interval_ = declare_parameter<double>("gripper_command_repeat_interval", 0.5);
 
-    pick_quaternion_ = declare_parameter<std::vector<double>>(
-      "pick_quaternion", std::vector<double>{1.0, 0.0, 0.0, 0.0});
-    place_quaternion_ = declare_parameter<std::vector<double>>(
-      "place_quaternion", std::vector<double>{1.0, 0.0, 0.0, 0.0});
+    pick_quaternion_ = declare_parameter<std::vector<double>>("pick_quaternion", std::vector<double>{1.0, 0.0, 0.0, 0.0});
+    place_quaternion_ = declare_parameter<std::vector<double>>("place_quaternion", std::vector<double>{1.0, 0.0, 0.0, 0.0});
 
     if (slot_index_ < 0 || slot_index_ > 7) {
       RCLCPP_WARN(get_logger(), "rod_slot_index must be 0..7; using slot 0");
@@ -120,15 +106,13 @@ WorkpieceTaskNode::WorkpieceTaskNode()
     timer_ = create_wall_timer(100ms, std::bind(&WorkpieceTaskNode::step, this));
 
     const auto slot = slot_offset(slot_index_);
-    RCLCPP_INFO(
-      get_logger(),
-      "Workpiece task started at slot %d of 8; approach controller '%s', insertion controller '%s'",
+    RCLCPP_INFO(get_logger(),"Workpiece task started at slot %d of 8; approach controller '%s', insertion controller '%s'",
       slot_index_ + 1, approach_controller_.c_str(), admittance_controller_.c_str());
-    RCLCPP_INFO(
-      get_logger(), "Pick target: (%.3f, %.3f, %.3f)",
-      tray_x_ + slot[0], tray_y_ + slot[1], pick_height_);
+    RCLCPP_INFO(get_logger(), "Pick target: (%.3f, %.3f, %.3f)", tray_x_ + slot[0], tray_y_ + slot[1], pick_height_);
   }
-
+/**
+ * Calculates the offset of each rod in the tray
+ */
 std::array<double, 2> WorkpieceTaskNode::slot_offset(int index)
   {
     static constexpr std::array<double, 4> x_offsets{
@@ -138,6 +122,10 @@ std::array<double, 2> WorkpieceTaskNode::slot_offset(int index)
     return {x_offsets[static_cast<std::size_t>(column)], row == 0 ? -0.040 : 0.040};
   }
 
+
+/**
+ * creates the target pose for the robot's TCP
+ */
 geometry_msgs::msg::PoseStamped WorkpieceTaskNode::make_pose(
     double x, double y, double z, const std::vector<double> & quaternion) const
   {
@@ -153,6 +141,10 @@ geometry_msgs::msg::PoseStamped WorkpieceTaskNode::make_pose(
     return msg;
   }
 
+/**
+ * sends the target pose,
+ * also waits for conformation that the robot has reached the previous goal
+ */
 void WorkpieceTaskNode::send_goal(const geometry_msgs::msg::PoseStamped & goal, State wait_state)
   {
     current_goal_ = goal;
@@ -170,6 +162,11 @@ void WorkpieceTaskNode::publish_current_goal()
     last_goal_publish_ = now();
   }
 
+/**
+ * Checks whether the task node is currently waiting for the robot
+ * to reach its active target pose.
+ * Returns true if waiting, otherwise false.
+ */
 bool WorkpieceTaskNode::is_waiting_for_goal() const
   {
     return state_ == State::WAIT_PRE_PICK ||
@@ -190,6 +187,12 @@ void WorkpieceTaskNode::goal_reached_callback(const std_msgs::msg::Bool::SharedP
     }
   }
 
+/**
+ * Updates the current TCP pose by looking up the transform between
+ * the robot's base frame and TCP frame.
+ * Stores the TCP's Z position and sets a flag indicating whether
+ * the transform was successfully received.
+ */
 void WorkpieceTaskNode::update_tcp_pose()
   {
     try {
@@ -210,8 +213,12 @@ void WorkpieceTaskNode::wrench_callback(const geometry_msgs::msg::WrenchStamped:
     wrench_received_ = true;
   }
 
-void WorkpieceTaskNode::joint_state_callback(
-    const sensor_msgs::msg::JointState::SharedPtr msg)
+/**
+ * Processes incoming joint state messages to find and store the positions
+ * of both gripper finger joints.
+ * Sets a flag indicating whether both finger positions have been received.
+ */
+void WorkpieceTaskNode::joint_state_callback(const sensor_msgs::msg::JointState::SharedPtr msg)
 {
     bool found_first = false;
     bool found_second = false;
@@ -225,10 +232,16 @@ void WorkpieceTaskNode::joint_state_callback(
         found_second = true;
       }
     }
-
     finger_state_received_ = found_first && found_second;
 }
 
+/**
+ * Checks whether the gripper has reached the requested open or closed position.
+ * When closing, checks whether both fingers are within the near-closed threshold
+ * to confirm a grasp. When opening, checks whether both fingers are within
+ * the configured tolerance of the open target position.
+ * Returns false if finger joint state information has not been received.
+ */
 bool WorkpieceTaskNode::gripper_at_target(bool close) const
 {
     if (!finger_state_received_) {
@@ -248,6 +261,11 @@ bool WorkpieceTaskNode::gripper_at_target(bool close) const
            std::abs(finger_position_2_ - open_target) <= gripper_position_tolerance_;
 }
 
+/**
+ * Requests a switch between the potential field and admittance controllers.
+ * Sends the controller switch request asynchronously and handles the response
+ * to determine whether the switch was successful.
+ */
 void WorkpieceTaskNode::switch_controllers(
     const std::vector<std::string> & start,
     const std::vector<std::string> & stop,
@@ -298,7 +316,14 @@ void WorkpieceTaskNode::switch_controllers(
 void WorkpieceTaskNode::command_gripper(bool close)
   {
     std_msgs::msg::Float64MultiArray command;
-    const double finger_position = close ? 0.0 : 0.04;
+
+    double finger_position;
+    if (close) {
+        finger_position = 0.0;
+    } else {
+        finger_position = 0.04;
+    }
+
     command.data = {finger_position, finger_position};
     gripper_publisher_->publish(command);
     commanded_gripper_closed_ = close;
@@ -310,6 +335,10 @@ void WorkpieceTaskNode::command_gripper(bool close)
       close ? "CLOSE" : "OPEN", finger_position, finger_position);
   }
 
+  /**
+   * controls the state machine
+   * is called every 100ms
+   */
 void WorkpieceTaskNode::step()
   {
     update_tcp_pose();
@@ -353,8 +382,7 @@ void WorkpieceTaskNode::step()
         break;
 
       case State::SEND_PRE_PICK:
-        send_goal(
-          make_pose(pick_x, pick_y, pre_pick_height_, pick_quaternion_), State::WAIT_PRE_PICK);
+        send_goal(make_pose(pick_x, pick_y, pre_pick_height_, pick_quaternion_), State::WAIT_PRE_PICK);
         break;
 
       case State::WAIT_PRE_PICK:
@@ -400,8 +428,7 @@ void WorkpieceTaskNode::step()
         {
           const double dt = (now() - last_insertion_publish_).seconds();
           if (dt >= 0.1 && insertion_target_z_ > pick_height_) {
-            insertion_target_z_ = std::max(
-              pick_height_, insertion_target_z_ - insertion_speed_ * dt);
+            insertion_target_z_ = std::max(pick_height_, insertion_target_z_ - insertion_speed_ * dt);
             current_goal_.pose.position.z = insertion_target_z_;
             publish_current_goal();
             last_insertion_publish_ = now();
@@ -600,7 +627,6 @@ void WorkpieceTaskNode::step()
         break;
 
       case State::ERROR:
-        // Leave the currently active controller in place for inspection.
         break;
     }
   }

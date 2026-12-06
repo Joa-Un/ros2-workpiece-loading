@@ -36,22 +36,30 @@ controller_interface::return_type PotentialFieldController::update(
 
     resetForces();
 
-    elapsed_time_ = elapsed_time_ + period.seconds();
+    elapsed_time_ += period.seconds();
 
     updateKDLJointStates();
-    calculateAttractiveTorque();
+    calculateAttractiveTorque(std::max(period.seconds(), 1e-6));
     calculateJointLimitRepulsion();
     const auto collision_points = getCollisionPoints();
     calculateObstacleRepulsion(collision_points);
 
     tau_rep_ = tau_rep_limits_ + tau_rep_obstacles_;
 
-    // Only apply additional damping when repulsion is active
-    if (tau_rep_.squaredNorm() > 0.0) {
+    // Bound the combined repulsive torque. The potential-field gradient can
+    // become very large close to an obstacle or joint limit.
+    const double repulsive_torque_limit = 3.0;  // Nm, vector norm
+    const double repulsive_norm = tau_rep_.norm();
+    if (repulsive_norm > repulsive_torque_limit) {
+        tau_rep_ *= repulsive_torque_limit / repulsive_norm;
+    }
+
+    // Dampen motion while repulsion is active to avoid abrupt escape motion.
+    if (tau_rep_.squaredNorm() > 1e-10) {
         tau_rep_ -= B_ * q_dot_;
     }
 
-    tau_ = tau_att_+ tau_rep_;
+    tau_ = tau_att_ + tau_rep_;
 
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         command_interfaces_[i].set_value(tau_(i));
@@ -87,68 +95,69 @@ void PotentialFieldController::updateKDLJointStates() {
     }
 
 }
-void PotentialFieldController::calculateAttractiveTorque() {
-    // Read the goal pose in task space
+void PotentialFieldController::calculateAttractiveTorque(double dt) {
+    // Read the desired pose in task space.
     xd_kdl_ = *rt_goal_pose_buffer_.readFromRT()->get();
 
-    /**
-     * DONE: Attractive force
-     * 1. Get current joint positions and velocities
-     * 2. Calculate current end-effector position using Forward Kinematics (KDL library)
-     * 3. Get desired end-effector position
-     * 4. Calculate the task-space pose error
-     * 5. Calculate desired end-effector velocity using P control (Kp)
-     * 6. Calculate the Jacobian pseudoinverse
-     * 7. Convert desired end-effector velocity to desired joint velocity using the Jacobian pseudoinverse
-     * 8. Calculate the joint-space velocity error
-     * 9. Calculate desired joint acceleration using velocity feedback (Kd)
-     * 10. Calculate joint torques using inverse dynamics(M, G, C)
-     */
-
-    // Get the error in task space
+    // Calculate current pose and task-space error.
     solver_->computeFK(q_kdl_, x_kdl_);
-
-    // task space error
     xe_kdl_ = KDL::diff(x_kdl_, xd_kdl_);
 
-    // Get dynamics parameters and Jacobian
+    // Get robot dynamics and Jacobian.
     solver_->compute_dyn_params(q_kdl_, q_dot_kdl_, M_kdl_, G_kdl_, C_kdl_);
     solver_->compute_jac(q_kdl_, J_kdl_);
 
-    // Copy data to Eigen variables for matrix computations
+    // Copy KDL data to Eigen variables.
     M_ = M_kdl_.data;
     G_ = G_kdl_.data;
     C_ = C_kdl_.data;
     J_ = J_kdl_.data;
     q_ = q_kdl_.data;
     q_dot_ = q_dot_kdl_.data;
-    xe_(0) = xe_kdl_.vel.x(); xe_(1) = xe_kdl_.vel.y(); xe_(2) = xe_kdl_.vel.z();
-    xe_(3) = xe_kdl_.rot.x(); xe_(4) = xe_kdl_.rot.y(); xe_(5) = xe_kdl_.rot.z();
 
-    xd_dot_ = Kp_.cwiseProduct(xe_); // Desired end effector velocity
+    xe_(0) = xe_kdl_.vel.x();
+    xe_(1) = xe_kdl_.vel.y();
+    xe_(2) = xe_kdl_.vel.z();
+    xe_(3) = xe_kdl_.rot.x();
+    xe_(4) = xe_kdl_.rot.y();
+    xe_(5) = xe_kdl_.rot.z();
 
-    // Jacobian pseudo-inverse
-    solver_->get_damped_pseudo_inverse(J_, J_pinv_);
+    // Proportional Cartesian velocity command.
+    xd_dot_ = Kp_.cwiseProduct(xe_);
 
-    // Joint velocity command
-    q_dot_cmd_ = J_pinv_ * xd_dot_;
-
-    // Limit commanded joint velocities
-    double max_joint_velocity = 1.0; // rad/s
-
-    for (size_t i = 0; i < NUM_JOINTS; i++) {
-        q_dot_cmd_[i] = std::clamp(
-            q_dot_cmd_[i],
-            -max_joint_velocity,
-            max_joint_velocity
-        );
+    // Limit translational speed.
+    const double linear_speed = xd_dot_.head<3>().norm();
+    if (linear_speed > max_linear_speed_ && linear_speed > 1e-9) {
+        xd_dot_.head<3>() *= max_linear_speed_ / linear_speed;
     }
 
-    // Joint space PD + computed torque
-    e_dot_ = q_dot_cmd_ - q_dot_;
-    u_ = Kd_.cwiseProduct(e_dot_); // Desired joint acceleration
-    tau_att_ = M_ * u_ + G_ + C_;
+    // Limit rotational speed.
+    const double angular_speed = xd_dot_.tail<3>().norm();
+    if (angular_speed > max_angular_speed_ && angular_speed > 1e-9) {
+        xd_dot_.tail<3>() *= max_angular_speed_ / angular_speed;
+    }
 
+    // Convert Cartesian velocity to joint velocity.
+    solver_->get_damped_pseudo_inverse(J_, J_pinv_);
+    q_dot_cmd_ = J_pinv_ * xd_dot_;
+
+    // Apply joint velocity and acceleration limits.
+    const double max_velocity_change = max_joint_acceleration_ * dt;
+    for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
+        const double velocity_limited = std::clamp(
+            q_dot_cmd_[i], -max_joint_velocity_, max_joint_velocity_);
+
+        q_dot_cmd_[i] = std::clamp(
+            velocity_limited,
+            q_dot_cmd_prev_[i] - max_velocity_change,
+            q_dot_cmd_prev_[i] + max_velocity_change);
+    }
+    q_dot_cmd_prev_ = q_dot_cmd_;
+
+    // Joint-space velocity feedback and computed torque.
+    e_dot_ = q_dot_cmd_ - q_dot_;
+    u_ = Kd_.cwiseProduct(e_dot_);
+    tau_att_ = M_ * u_ + G_ + C_;
 }
 
 void PotentialFieldController::calculateJointLimitRepulsion() {
@@ -359,6 +368,19 @@ CallbackReturn PotentialFieldController::on_init() {
 
         p_gains_ = auto_declare<std::vector<double>>("p_gains", p_gains_);
         d_gains_ = auto_declare<std::vector<double>>("d_gains", d_gains_);
+
+        max_linear_speed_ = auto_declare<double>("max_linear_speed", 0.10);
+        max_angular_speed_ = auto_declare<double>("max_angular_speed", 0.40);
+        max_joint_velocity_ = auto_declare<double>("max_joint_velocity", 0.35);
+        max_joint_acceleration_ = auto_declare<double>("max_joint_acceleration", 0.5);
+
+        if (p_gains_.size() != NUM_TASK || d_gains_.size() != NUM_JOINTS ||
+            max_linear_speed_ <= 0.0 || max_angular_speed_ <= 0.0 ||
+            max_joint_velocity_ <= 0.0 || max_joint_acceleration_ <= 0.0) {
+            RCLCPP_ERROR(get_node()->get_logger(), "Invalid potential-field controller parameters.");
+            return CallbackReturn::ERROR;
+        }
+
         for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
             Kd_(i) = d_gains_.at(i);
         }
@@ -497,6 +519,8 @@ CallbackReturn PotentialFieldController::on_activate(
 {
     updateJointStates();
     elapsed_time_ = 0.0;
+    q_dot_cmd_.setZero();
+    q_dot_cmd_prev_.setZero();
 
     q_kdl_.resize(NUM_JOINTS);
     q_dot_kdl_.resize(NUM_JOINTS);
