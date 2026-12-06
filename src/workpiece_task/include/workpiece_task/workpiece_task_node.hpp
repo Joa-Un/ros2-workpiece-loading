@@ -25,26 +25,15 @@ public:
 private:
   enum class State
   {
-    INITIALIZING_GRIPPER,
-    START_APPROACH,
-    SEND_PRE_PICK,
-    WAIT_PRE_PICK,
-    SWITCH_TO_ADMITTANCE_FOR_PICK,
-    START_PICK,
+    INIT,
+    MOVE_TO_PICK,
     PICK,
-    CLOSING_GRIPPER,
-    SWITCH_TO_POTENTIAL_FIELD_AFTER_PICK,
-    SEND_PICK_RETREAT,
-    WAIT_PICK_RETREAT,
-    SEND_PRE_PLACE,
-    WAIT_PRE_PLACE,
-    WAIT_PRE_INSERT,
-    SWITCH_TO_ADMITTANCE,
-    START_PLACE,
+    CLOSE_GRIPPER,
+    RETRACT,
+    MOVE_TO_PLACE,
     PLACE,
-    OPENING_GRIPPER,
-    SWITCH_TO_POTENTIAL_FIELD_FOR_NEXT_PICK,
-    SEND_NEXT_PRE_PICK,
+    OPEN_GRIPPER,
+    NEXT_ROD,
     DONE,
     ERROR
   };
@@ -100,7 +89,7 @@ private:
   rclcpp::Client<SwitchController>::SharedPtr switch_client_;
   rclcpp::TimerBase::SharedPtr timer_;
 
-  State state_{State::INITIALIZING_GRIPPER};
+  State state_{State::INIT};
   bool switch_pending_{false};
   bool goal_armed_{false};
   bool goal_reached_{false};
@@ -110,6 +99,9 @@ private:
   bool gripper_target_confirmed_{false};
   bool commanded_gripper_closed_{false};
   bool gripper_command_sent_{false};
+  bool goal_sent_{false};
+  bool pre_insert_sent_{false};
+  bool vertical_motion_started_{false};
   double finger_position_1_{0.0};
   double finger_position_2_{0.0};
   double current_tcp_z_{0.0};
