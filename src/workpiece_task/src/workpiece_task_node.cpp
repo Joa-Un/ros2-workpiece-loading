@@ -25,12 +25,17 @@ WorkpieceTaskNode::WorkpieceTaskNode()
     goal_topic_ = declare_parameter<std::string>("goal_topic", "/goal_pose");
     goal_reached_topic_ = declare_parameter<std::string>("goal_reached_topic", "/goal_reached");
     obstacles_topic_ = declare_parameter<std::string>("obstacles_topic", "/obstacles");
-    gripper_topic_ = declare_parameter<std::string>("gripper_topic", "/gripper_controller/commands");
-    wrench_topic_ = declare_parameter<std::string>("wrench_topic", "/sensor_joint/force_torque/fake");
-    switch_service_ = declare_parameter<std::string>("switch_service", "/controller_manager/switch_controller");
+    gripper_topic_ = declare_parameter<std::string>(
+      "gripper_topic", "/gripper_controller/commands");
+    wrench_topic_ = declare_parameter<std::string>(
+      "wrench_topic", "/sensor_joint/force_torque/fake");
+    switch_service_ = declare_parameter<std::string>(
+      "switch_service", "/controller_manager/switch_controller");
 
-    approach_controller_ = declare_parameter<std::string>("approach_controller", "potential_field_controller");
-    admittance_controller_ = declare_parameter<std::string>("admittance_controller", "admittance_controller");
+    approach_controller_ = declare_parameter<std::string>(
+      "approach_controller", "potential_field_controller");
+    admittance_controller_ = declare_parameter<std::string>(
+      "admittance_controller", "admittance_controller");
 
     tray_x_ = declare_parameter<double>("tray_x", 0.45);
     tray_y_ = declare_parameter<double>("tray_y", -0.18);
@@ -86,6 +91,8 @@ WorkpieceTaskNode::WorkpieceTaskNode()
 
     goal_publisher_ = create_publisher<geometry_msgs::msg::PoseStamped>(
       goal_topic_, rclcpp::QoS(10).reliable());
+    tcp_position_publisher_ = create_publisher<geometry_msgs::msg::PointStamped>(
+      "/tcp_position", rclcpp::QoS(10).reliable());
     obstacle_publisher_ = create_publisher<custom_msgs::msg::ObstacleArray>(
       obstacles_topic_, rclcpp::QoS(1).reliable().transient_local());
     gripper_publisher_ = create_publisher<std_msgs::msg::Float64MultiArray>(
@@ -185,16 +192,30 @@ void WorkpieceTaskNode::goal_reached_callback(const std_msgs::msg::Bool::SharedP
   }
 
 void WorkpieceTaskNode::update_tcp_pose()
-  {
-    try {
-      const auto transform = tf_buffer_->lookupTransform(
-        frame_id_, tip_link_, tf2::TimePointZero);
-      current_tcp_z_ = transform.transform.translation.z;
-      tcp_pose_received_ = true;
-    } catch (const tf2::TransformException &) {
-      tcp_pose_received_ = false;
-    }
+{
+  try {
+    // Get the TCP transform relative to the robot base.
+    const auto transform = tf_buffer_->lookupTransform(
+      frame_id_, tip_link_, tf2::TimePointZero);
+
+    current_tcp_z_ = transform.transform.translation.z;
+    tcp_pose_received_ = true;
+
+    // Publish the actual TCP position for PlotJuggler.
+    geometry_msgs::msg::PointStamped tcp_position;
+    tcp_position.header = transform.header;
+    tcp_position.point.x = transform.transform.translation.x;
+    tcp_position.point.y = transform.transform.translation.y;
+    tcp_position.point.z = transform.transform.translation.z;
+
+    tcp_position_publisher_->publish(tcp_position);
+  } catch (const tf2::TransformException & ex) {
+    tcp_pose_received_ = false;
+    RCLCPP_WARN_THROTTLE(
+      get_logger(), *get_clock(), 2000,
+      "Could not get TCP transform: %s", ex.what());
   }
+}
 
 void WorkpieceTaskNode::wrench_callback(const geometry_msgs::msg::WrenchStamped::SharedPtr msg)
   {
@@ -529,6 +550,7 @@ void WorkpieceTaskNode::step()
         break;
 
       case State::ERROR:
+        // Keep the active controller available for inspection.
         break;
     }
 }

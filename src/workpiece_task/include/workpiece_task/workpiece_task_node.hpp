@@ -9,6 +9,7 @@
 #include <controller_manager_msgs/srv/switch_controller.hpp>
 #include <custom_msgs/msg/obstacle_array.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
+#include <geometry_msgs/msg/point_stamped.hpp>
 #include <geometry_msgs/msg/wrench_stamped.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
@@ -76,6 +77,7 @@ private:
   std::vector<double> place_quaternion_;
 
   rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr goal_publisher_;
+  rclcpp::Publisher<geometry_msgs::msg::PointStamped>::SharedPtr tcp_position_publisher_;
   rclcpp::Publisher<custom_msgs::msg::ObstacleArray>::SharedPtr obstacle_publisher_;
   rclcpp::Publisher<std_msgs::msg::Float64MultiArray>::SharedPtr gripper_publisher_;
 
