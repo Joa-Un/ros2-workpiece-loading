@@ -36,9 +36,7 @@ potential_field_controller:
     obstacles_topic: "/obstacles"
     goal_reached_topic: "/goal_reached"
 
-    task_gains: [2.0, 2.0, 2.0, 1.0, 1.0, 1.0]
-
-    p_gains: [2.0, 2.0, 2.0, 1.0, 1.0, 1.0]
+    p_gains: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
     d_gains: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
 
     max_linear_speed: 0.10
@@ -61,10 +59,11 @@ admittance_controller:
     root_link: "base"
     tip_link: "fr3_hand_tcp"
     use_fake_wrench: true
-    p_gains: [2.0, 2.0, 2.0, 1.0, 1.0, 1.0]
+    p_gains: [4.0, 4.0, 4.0, 2.0, 2.0, 2.0]
     d_gains: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
 
 gripper_controller:
   ros__parameters:
-    joints: [fr3_finger_joint1, fr3_finger_joint2]
+    joints:
+      - fr3_finger_joint1
     interface_name: position

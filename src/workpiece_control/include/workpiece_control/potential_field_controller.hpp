@@ -1,3 +1,6 @@
+
+    
+  
 #ifndef WORKPIECE_CONTROL_POTENTIAL_FIELD_CONTROLLER_HPP_
 #define WORKPIECE_CONTROL_POTENTIAL_FIELD_CONTROLLER_HPP_
 
@@ -5,6 +8,7 @@
 #include "franka_kdl/solver.hpp"
 
 #include <array>
+#include <atomic>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -13,6 +17,8 @@
 #include <controller_interface/controller_interface.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <realtime_tools/realtime_buffer.hpp>
+#include <realtime_tools/realtime_publisher.hpp>
+#include <std_msgs/msg/bool.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
 #include <tf2_msgs/msg/tf_message.hpp>
@@ -95,13 +101,15 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
   double k_rep_{0.001};
   double Q_star_joints_{0.04};
   double Q_star_spheres_{0.04};
-  double Q_star_box_{0.04};
+  double Q_star_box_{0.04}; 
   double elapsed_time_{0.0};
 
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_pose_subscriber_;
   rclcpp::Subscription<custom_msgs::msg::ObstacleArray>::SharedPtr init_obstacle_subscriber_;
   rclcpp::Subscription<tf2_msgs::msg::TFMessage>::SharedPtr sub_obj_pose_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr pub_markers_;
+  std::shared_ptr<realtime_tools::RealtimePublisher<std_msgs::msg::Bool>> goal_reached_publisher_;
+  std::atomic<bool> goal_active_{false};
   realtime_tools::RealtimeBuffer<std::shared_ptr<KDL::Frame>> rt_goal_pose_buffer_;
   realtime_tools::RealtimeBuffer<std::vector<custom_msgs::msg::Obstacle>> rt_obstacles_;
   std::unordered_map<std::string, custom_msgs::msg::Obstacle> obstacle_map_;
@@ -123,3 +131,4 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
 
 }  // namespace workpiece_control
 #endif
+

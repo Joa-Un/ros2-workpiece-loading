@@ -4,6 +4,7 @@
 #include "franka_kdl/solver.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <exception>
 #include <functional>
@@ -50,11 +51,21 @@ controller_interface::return_type PotentialFieldController::update(
         tau_rep_ -= B_ * q_dot_;
     }
 
-    tau_ = tau_att_ + tau_rep_;
+    tau_ = tau_att_;//+tau_rep_;
 
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         command_interfaces_[i].set_value(tau_(i));
     }
+    // Acknowledge the goal only after the TCP reaches its position and orientation.
+    if (goal_active_.load(std::memory_order_relaxed) &&
+        xe_.head<3>().norm() < 0.01 && xe_.tail<3>().norm() < 0.05) {
+        if (goal_reached_publisher_ && goal_reached_publisher_->trylock()) {
+            goal_reached_publisher_->msg_.data = true;
+            goal_reached_publisher_->unlockAndPublish();
+            goal_active_.store(false, std::memory_order_relaxed);
+        }
+    }
+
     publish_markers();
 
     return controller_interface::return_type::OK;
@@ -434,7 +445,7 @@ CallbackReturn PotentialFieldController::on_configure(
 
     // Create a subscription for the joint command
     goal_pose_subscriber_ = get_node()->create_subscription<geometry_msgs::msg::PoseStamped>(
-        "goal_pose", rclcpp::SystemDefaultsQoS(), std::bind(&PotentialFieldController::goal_pose_callback,
+        "/goal_pose", rclcpp::SystemDefaultsQoS(), std::bind(&PotentialFieldController::goal_pose_callback,
         this, std::placeholders::_1));
 
     init_obstacle_subscriber_ = get_node()->create_subscription<custom_msgs::msg::ObstacleArray>(
@@ -445,8 +456,11 @@ CallbackReturn PotentialFieldController::on_configure(
         "world/obstacle_world/pose/info", rclcpp::SystemDefaultsQoS(),
         std::bind(&PotentialFieldController::object_pose_callback, this, std::placeholders::_1));
 
-    // Publisher
+    // Publishers
     pub_markers_ = get_node()->create_publisher<visualization_msgs::msg::MarkerArray>("markers", 1000);
+    goal_reached_publisher_ =
+        std::make_shared<realtime_tools::RealtimePublisher<std_msgs::msg::Bool>>(
+            get_node()->create_publisher<std_msgs::msg::Bool>("/goal_reached", 10));
 
     RCLCPP_INFO(get_node()->get_logger(), "Robot configuration done.");
     return CallbackReturn::SUCCESS;
@@ -479,7 +493,8 @@ PotentialFieldController::state_interface_configuration() const {
 }
 
 CallbackReturn PotentialFieldController::on_activate(
-  const rclcpp_lifecycle::State& /*previous_state*/) {
+  const rclcpp_lifecycle::State& /*previous_state*/)
+{
     updateJointStates();
     elapsed_time_ = 0.0;
 
@@ -490,11 +505,16 @@ CallbackReturn PotentialFieldController::on_activate(
     C_kdl_.resize(NUM_JOINTS);
     J_kdl_.resize(NUM_JOINTS);
 
-    // Initialize realtime buffer
-    auto xd = std::make_shared<KDL::Frame>();
-    xd->p = KDL::Vector(0.5, 0.0, 1.6);
-    xd->M = KDL::Rotation::EulerZYX(0.0, 0.0, M_PI);
-    rt_goal_pose_buffer_.writeFromNonRT(xd);
+    // Initialise the target to the actual current TCP pose.
+    for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
+        q_kdl_(i) = position_interface_vals_(i);
+    }
+
+    KDL::Frame current_pose;
+    solver_->computeFK(q_kdl_, current_pose);
+
+    rt_goal_pose_buffer_.writeFromNonRT(
+        std::make_shared<KDL::Frame>(current_pose));
 
     return CallbackReturn::SUCCESS;
 }
@@ -542,6 +562,12 @@ void PotentialFieldController::goal_pose_callback(const std::shared_ptr<geometry
         msg->pose.orientation.x, msg->pose.orientation.y, msg->pose.orientation.z, msg->pose.orientation.w);
 
     rt_goal_pose_buffer_.writeFromNonRT(xd);
+
+    goal_active_.store(true, std::memory_order_relaxed);
+    if (goal_reached_publisher_ && goal_reached_publisher_->trylock()) {
+        goal_reached_publisher_->msg_.data = false;
+        goal_reached_publisher_->unlockAndPublish();
+    }
 }
 
 void PotentialFieldController::init_obstacle_callback(const custom_msgs::msg::ObstacleArray msg) {

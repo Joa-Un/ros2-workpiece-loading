@@ -4,6 +4,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
+    ExecuteProcess,
     IncludeLaunchDescription,
     RegisterEventHandler,
     SetEnvironmentVariable,
@@ -16,6 +17,7 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
+
     controller_config = PathJoinSubstitution(
         [
             FindPackageShare("workpiece_bringup"),
@@ -106,7 +108,7 @@ def generate_launch_description():
         output="screen",
     )
 
-    # Start the potential-field controller active.
+    # Start potential-field controller active.
     potential_field_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
@@ -118,7 +120,7 @@ def generate_launch_description():
         output="screen",
     )
 
-    # Load admittance, but leave it inactive until the task node switches to it.
+    # Load admittance controller inactive.
     admittance_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
@@ -131,7 +133,35 @@ def generate_launch_description():
         output="screen",
     )
 
-    # Load APF after the joint-state broadcaster is ready.
+    gripper_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=[
+            "gripper_controller",
+            "--controller-manager",
+            "/controller_manager",
+        ],
+        output="screen",
+    )
+    # Publish a single home goal after the controllers have started.
+    home_goal_publisher = ExecuteProcess(
+        cmd=[
+            "ros2",
+            "topic",
+            "pub",
+            "--once",
+            "/goal_pose",
+            "geometry_msgs/msg/PoseStamped",
+            (
+                "{header: {frame_id: base}, "
+                "pose: {position: {x: 0.342, y: -0.216, z: 1.147}, "
+                "orientation: {x: 1.0, y: 0.013, z: -0.014, w: -0.019}}}"
+            ),
+        ],
+        output="screen",
+    )
+
+    # Start APF after joint-state broadcaster.
     spawn_apf_after_broadcaster = RegisterEventHandler(
         OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
@@ -139,7 +169,7 @@ def generate_launch_description():
         )
     )
 
-    # Load admittance after APF has been loaded and activated.
+    # Load admittance after APF.
     spawn_admittance_after_apf = RegisterEventHandler(
         OnProcessExit(
             target_action=potential_field_controller_spawner,
@@ -147,16 +177,35 @@ def generate_launch_description():
         )
     )
 
+    spawn_gripper_after_broadcaster = RegisterEventHandler(
+        OnProcessExit(
+            target_action=joint_state_broadcaster_spawner,
+            on_exit=[gripper_controller_spawner],
+        )
+    )
+    # Publish home goal after both controllers have been loaded.
+    publish_home_after_controllers = RegisterEventHandler(
+        OnProcessExit(
+            target_action=admittance_controller_spawner,
+            on_exit=[home_goal_publisher],
+        )
+    )
+
     return LaunchDescription(
         [
             SetEnvironmentVariable("LIBGL_ALWAYS_SOFTWARE", "1"),
             SetEnvironmentVariable("IGN_GAZEBO_VERBOSE", "1"),
+
             robot_state_publisher,
             gazebo,
             spawn_robot,
             rviz,
+
             spawn_apf_after_broadcaster,
             spawn_admittance_after_apf,
+            spawn_gripper_after_broadcaster,
+            publish_home_after_controllers,
+
             joint_state_broadcaster_spawner,
         ]
     )

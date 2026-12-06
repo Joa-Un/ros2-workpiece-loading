@@ -1,9 +1,13 @@
+
+    
+  
 #ifndef WORKPIECE_CONTROL__ADMITTANCE_CONTROLLER_HPP_
 #define WORKPIECE_CONTROL__ADMITTANCE_CONTROLLER_HPP_
 
 #include "franka_kdl/robot_constants.hpp"
 #include "franka_kdl/solver.hpp"
 
+#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>

@@ -89,23 +89,41 @@
       <parent link="${ns}_hand" />
       <child link="${ns}_hand_tcp" />
     </joint>
+
     <link name="${ns}_leftfinger">
       <visual>
         <geometry>
           <mesh filename="file://$(find ${description_pkg})/meshes/visual/finger.dae" />
         </geometry>
       </visual>
+
+      <collision>
+        <origin xyz="0 0 0.03" rpy="0 0 0" />
+        <geometry>
+          <box size="0.015 0.012 0.06" />
+        </geometry>
+      </collision>
+
       <xacro:if value="${sim_ignition}">
         <xacro:inertial_props name="leftfinger" />
       </xacro:if>
     </link>
-    <link name="${ns}_rightfinger">
+
+   <link name="${ns}_rightfinger">
       <visual>
         <origin xyz="0 0 0" rpy="0 0 ${pi}" />
         <geometry>
           <mesh filename="file://$(find ${description_pkg})/meshes/visual/finger.dae" />
         </geometry>
       </visual>
+
+      <collision>
+        <origin xyz="0 0 0.03" rpy="0 0 0" />
+        <geometry>
+          <box size="0.015 0.012 0.06" />
+        </geometry>
+      </collision>
+
       <xacro:if value="${sim_ignition}">
         <xacro:inertial_props name="rightfinger" />
       </xacro:if>

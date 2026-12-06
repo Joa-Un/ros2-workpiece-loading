@@ -227,14 +227,14 @@ CallbackReturn AdmittanceController::on_configure(
 
     // Create a subscription for the joint command
     goal_pose_subscriber_ = get_node()->create_subscription<geometry_msgs::msg::PoseStamped>(
-        "goal_pose", rclcpp::SystemDefaultsQoS(), std::bind(&AdmittanceController::goal_pose_callback,
+        "/goal_pose", rclcpp::SystemDefaultsQoS(), std::bind(&AdmittanceController::goal_pose_callback,
         this, std::placeholders::_1));
 
     force_torque_subscriber_ = get_node()->create_subscription<geometry_msgs::msg::WrenchStamped>(
-        "sensor_joint/force_torque", rclcpp::SystemDefaultsQoS(),
+        "/sensor_joint/force_torque", rclcpp::SystemDefaultsQoS(),
         std::bind(&AdmittanceController::force_torque_callback, this, std::placeholders::_1));
     fake_wrench_subscriber_ = get_node()->create_subscription<geometry_msgs::msg::WrenchStamped>(
-        "sensor_joint/force_torque/fake", rclcpp::SystemDefaultsQoS(),
+        "/sensor_joint/force_torque/fake", rclcpp::SystemDefaultsQoS(),
         std::bind(&AdmittanceController::fake_wrench_callback, this, std::placeholders::_1));
 
     // Parameter callback for using force measurement
@@ -322,10 +322,15 @@ CallbackReturn AdmittanceController::on_activate(
     q_dot_kdl_.resize(NUM_JOINTS);
 
     // Initialize realtime buffer
-    auto xd = std::make_shared<KDL::Frame>();
-    xd->p = KDL::Vector(0.5, 0.0, 1.6);
-    xd->M = KDL::Rotation::EulerZYX(0.0, 0.0, M_PI);
-    rt_goal_pose_buffer_.writeFromNonRT(xd);
+    for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
+        q_kdl_(i) = position_interface_vals_(i);
+    }
+
+    KDL::Frame current_pose;
+    solver_->computeFK(q_kdl_, current_pose);
+
+    rt_goal_pose_buffer_.writeFromNonRT(
+        std::make_shared<KDL::Frame>(current_pose));
 
     Vector6d h_e = Vector6d::Zero();
     auto h_e_ptr = std::make_shared<Vector6d>(h_e);

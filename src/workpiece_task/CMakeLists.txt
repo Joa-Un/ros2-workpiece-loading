@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.8)
 project(workpiece_task)
 
@@ -19,6 +20,11 @@ find_package(custom_msgs REQUIRED)
 
 add_executable(workpiece_task_node
   src/workpiece_task_node.cpp
+)
+
+target_include_directories(workpiece_task_node PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
 )
 
 ament_target_dependencies(workpiece_task_node

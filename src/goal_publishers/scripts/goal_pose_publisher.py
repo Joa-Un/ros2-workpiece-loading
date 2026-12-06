@@ -23,6 +23,7 @@ class GoalPosePublisher(Node):
         self.key = ''
         self.new_input = False
         self.goal_poses = {   # x, y, z, r, p, y
+            '0': [0.75, 0.5, 0.85, np.pi, 0.0, 0.0], # inside the table
             '1' : [0.34, -0.22, 1.2, np.pi, 0.0, 0.0],
             '2' : [0.34, -0.22, 1.08, np.pi, 0.0, 0.0],
             '3' : [0.68, 0.18, 1.2, np.pi, 0.0, 0.0],
