@@ -21,7 +21,7 @@
 #include <kdl_parser/kdl_parser.hpp>
 
 
-namespace workpiece {
+namespace workpiece_control {
 
 
 controller_interface::return_type AdmittanceController::update(
@@ -437,9 +437,9 @@ void AdmittanceController::kdl_chain_success_print() {
     }
 }
 
-}  // namespace workpiece
+}  // namespace workpiece_control
 #include "pluginlib/class_list_macros.hpp"
 PLUGINLIB_EXPORT_CLASS(
-    workpiece::AdmittanceController,
+    workpiece_control::AdmittanceController,
     controller_interface::ControllerInterface
 )

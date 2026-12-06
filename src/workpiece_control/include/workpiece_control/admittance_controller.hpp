@@ -25,7 +25,7 @@
 
 using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
 
-namespace workpiece {
+namespace workpiece_control {
 
 class AdmittanceController : public controller_interface::ControllerInterface {
     public:
@@ -125,6 +125,6 @@ class AdmittanceController : public controller_interface::ControllerInterface {
         void kdl_chain_success_print();
 };
 
-}  // namespace workpiece
+}  // namespace workpiece_control
 
 #endif  

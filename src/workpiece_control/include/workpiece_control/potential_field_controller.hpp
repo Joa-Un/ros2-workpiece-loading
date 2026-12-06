@@ -30,7 +30,7 @@
 using CallbackReturn =
     rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
 
-namespace workpiece {
+namespace workpiece_control {
 
 class PotentialFieldController : public controller_interface::ControllerInterface {
  public:
@@ -121,5 +121,5 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
   void kdl_chain_success_print();
 };
 
-}  // namespace workpiece
+}  // namespace workpiece_control
 #endif
