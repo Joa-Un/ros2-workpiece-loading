@@ -58,12 +58,11 @@ admittance_controller:
     state_interfaces: [position, velocity]
     root_link: "base"
     tip_link: "fr3_hand_tcp"
-    use_fake_wrench: true
-    p_gains: [4.0, 4.0, 4.0, 2.0, 2.0, 2.0]
-    d_gains: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
-
+    use_fake_wrench: false
+    
 gripper_controller:
   ros__parameters:
     joints:
       - fr3_finger_joint1
+      - fr3_finger_joint2
     interface_name: position

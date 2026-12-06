@@ -154,7 +154,7 @@ def generate_launch_description():
             "geometry_msgs/msg/PoseStamped",
             (
                 "{header: {frame_id: base}, "
-                "pose: {position: {x: 0.342, y: -0.216, z: 1.147}, "
+                "pose: {position: {x: 0.342, y: -0.216, z: 1.4}, "
                 "orientation: {x: 1.0, y: 0.013, z: -0.014, w: -0.019}}}"
             ),
         ],

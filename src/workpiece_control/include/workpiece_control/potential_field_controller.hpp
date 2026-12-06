@@ -100,8 +100,8 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
 
   double k_rep_{0.001};
   double Q_star_joints_{0.04};
-  double Q_star_spheres_{0.04};
-  double Q_star_box_{0.04}; 
+  double Q_star_spheres_{0.02};
+  double Q_star_box_{0.02}; 
   double elapsed_time_{0.0};
 
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_pose_subscriber_;

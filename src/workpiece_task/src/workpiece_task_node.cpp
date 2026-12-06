@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <custom_msgs/msg/obstacle.hpp>
+#include <sensor_msgs/msg/joint_state.hpp>
 #include <tf2/time.h>
 #include <tf2/exceptions.h>
 
@@ -51,11 +52,24 @@ WorkpieceTaskNode::WorkpieceTaskNode()
     insert_height_ = declare_parameter<double>("insert_height", 0.90);
 
     gripper_settle_time_ = declare_parameter<double>("gripper_settle_time", 0.8);
-    insertion_speed_ = declare_parameter<double>("insertion_speed", 10.0); // !!!! 0.0025
+    insertion_speed_ = declare_parameter<double>("insertion_speed", 0.0025);
     insertion_timeout_ = declare_parameter<double>("insertion_timeout", 45.0);
     insertion_position_tolerance_ = declare_parameter<double>(
       "insertion_position_tolerance", 0.005);
     max_insertion_force_ = declare_parameter<double>("max_insertion_force", 20.0);
+
+    finger_joint_1_ = declare_parameter<std::string>(
+      "finger_joint_1", "fr3_finger_joint1");
+    finger_joint_2_ = declare_parameter<std::string>(
+      "finger_joint_2", "fr3_finger_joint2");
+    gripper_position_tolerance_ = declare_parameter<double>(
+      "gripper_position_tolerance", 0.002);
+    gripper_closed_threshold_ = declare_parameter<double>(
+      "gripper_closed_threshold", 0.020);
+    gripper_confirmation_timeout_ = declare_parameter<double>(
+      "gripper_confirmation_timeout", 8.0);
+    gripper_command_repeat_interval_ = declare_parameter<double>(
+      "gripper_command_repeat_interval", 0.5);
 
     pick_quaternion_ = declare_parameter<std::vector<double>>(
       "pick_quaternion", std::vector<double>{1.0, 0.0, 0.0, 0.0});
@@ -72,10 +86,7 @@ WorkpieceTaskNode::WorkpieceTaskNode()
     if (insertion_speed_ <= 0.0 || insertion_timeout_ <= 0.0 ||
       insertion_position_tolerance_ <= 0.0 || max_insertion_force_ <= 0.0)
     {
-      throw std::runtime_error("Insertion speed, timeout, tolerance and force limit must be positive");
-    }
-    if (pre_insert_height_ <= insert_height_) {
-      throw std::runtime_error("pre_insert_height must be greater than insert_height for downward Z insertion");
+      throw std::runtime_error("Timeout, position tolerance and force limit must be positive");
     }
 
     goal_publisher_ = create_publisher<geometry_msgs::msg::PoseStamped>(
@@ -93,6 +104,10 @@ WorkpieceTaskNode::WorkpieceTaskNode()
       wrench_topic_, rclcpp::QoS(10).reliable(),
       std::bind(&WorkpieceTaskNode::wrench_callback, this, std::placeholders::_1));
 
+    joint_state_subscriber_ = create_subscription<sensor_msgs::msg::JointState>(
+      "/joint_states", rclcpp::SensorDataQoS(),
+      std::bind(&WorkpieceTaskNode::joint_state_callback, this, std::placeholders::_1));
+
     switch_client_ = create_client<controller_manager_msgs::srv::SwitchController>(
       switch_service_);
 
@@ -101,13 +116,13 @@ WorkpieceTaskNode::WorkpieceTaskNode()
 
     publish_obstacle_map();
 
-    state_ = State::START_APPROACH;
+    state_ = State::INITIALIZING_GRIPPER;
     timer_ = create_wall_timer(100ms, std::bind(&WorkpieceTaskNode::step, this));
 
     const auto slot = slot_offset(slot_index_);
     RCLCPP_INFO(
       get_logger(),
-      "Workpiece task started. Rod slot %d; approach controller '%s', insertion controller '%s'",
+      "Workpiece task started at slot %d of 8; approach controller '%s', insertion controller '%s'",
       slot_index_ + 1, approach_controller_.c_str(), admittance_controller_.c_str());
     RCLCPP_INFO(
       get_logger(), "Pick target: (%.3f, %.3f, %.3f)",
@@ -160,8 +175,7 @@ bool WorkpieceTaskNode::is_waiting_for_goal() const
     return state_ == State::WAIT_PRE_PICK ||
            state_ == State::WAIT_PICK_RETREAT ||
            state_ == State::WAIT_PRE_PLACE ||
-           state_ == State::WAIT_PRE_INSERT ||
-           state_ == State::RETREAT_AFTER_INSERT;
+           state_ == State::WAIT_PRE_INSERT;
   }
 
 void WorkpieceTaskNode::goal_reached_callback(const std_msgs::msg::Bool::SharedPtr msg)
@@ -195,6 +209,44 @@ void WorkpieceTaskNode::wrench_callback(const geometry_msgs::msg::WrenchStamped:
       force.x * force.x + force.y * force.y + force.z * force.z);
     wrench_received_ = true;
   }
+
+void WorkpieceTaskNode::joint_state_callback(
+    const sensor_msgs::msg::JointState::SharedPtr msg)
+{
+    bool found_first = false;
+    bool found_second = false;
+
+    for (std::size_t i = 0; i < msg->name.size() && i < msg->position.size(); ++i) {
+      if (msg->name[i] == finger_joint_1_) {
+        finger_position_1_ = msg->position[i];
+        found_first = true;
+      } else if (msg->name[i] == finger_joint_2_) {
+        finger_position_2_ = msg->position[i];
+        found_second = true;
+      }
+    }
+
+    finger_state_received_ = found_first && found_second;
+}
+
+bool WorkpieceTaskNode::gripper_at_target(bool close) const
+{
+    if (!finger_state_received_) {
+      return false;
+    }
+
+    if (close) {
+      // A rod can physically prevent the fingers from reaching exactly zero.
+      // Treat both fingers entering the configured near-closed range as a
+      // confirmed grasp instead of requiring an empty-gripper endpoint.
+      return finger_position_1_ <= gripper_closed_threshold_ &&
+             finger_position_2_ <= gripper_closed_threshold_;
+    }
+
+    const double open_target = 0.04;
+    return std::abs(finger_position_1_ - open_target) <= gripper_position_tolerance_ &&
+           std::abs(finger_position_2_ - open_target) <= gripper_position_tolerance_;
+}
 
 void WorkpieceTaskNode::switch_controllers(
     const std::vector<std::string> & start,
@@ -244,21 +296,19 @@ void WorkpieceTaskNode::switch_controllers(
   }
 
 void WorkpieceTaskNode::command_gripper(bool close)
-{
+  {
     std_msgs::msg::Float64MultiArray command;
-
     const double finger_position = close ? 0.0 : 0.04;
-    command.data = {finger_position};
-
-    RCLCPP_INFO(
-        get_logger(),
-        "GRIPPER: %s | position=%.3f | subscribers=%zu",
-        close ? "CLOSE" : "OPEN",
-        finger_position,
-        gripper_publisher_->get_subscription_count());
-
+    command.data = {finger_position, finger_position};
     gripper_publisher_->publish(command);
-}
+    commanded_gripper_closed_ = close;
+    gripper_command_sent_ = true;
+    gripper_target_confirmed_ = false;
+    last_gripper_command_ = now();
+    RCLCPP_INFO(
+      get_logger(), "Gripper command: %s (target %.3f, %.3f)",
+      close ? "CLOSE" : "OPEN", finger_position, finger_position);
+  }
 
 void WorkpieceTaskNode::step()
   {
@@ -276,10 +326,31 @@ void WorkpieceTaskNode::step()
     }
 
     switch (state_) {
+      case State::INITIALIZING_GRIPPER:
+        if (!gripper_command_sent_) {
+          command_gripper(false);
+          state_start_ = now();
+          RCLCPP_INFO(get_logger(), "Waiting for initial gripper-open confirmation");
+        } else if (gripper_at_target(false)) {
+          RCLCPP_INFO(get_logger(), "Initial gripper-open position confirmed");
+          state_ = State::START_APPROACH;
+        } else if ((now() - state_start_).seconds() > gripper_confirmation_timeout_) {
+          RCLCPP_ERROR(
+            get_logger(),
+            "Timed out waiting for initial gripper open. Check /joint_states and finger joint names.");
+          state_ = State::ERROR;
+        } else if ((now() - last_gripper_command_).seconds() >=
+          gripper_command_repeat_interval_)
+        {
+          command_gripper(false);
+        }
+        break;
+
       case State::START_APPROACH:
-          command_gripper(false);  // Open gripper before approaching rod
-          state_ = State::SEND_PRE_PICK;
-          break;
+        // The bringup launch is expected to start the potential-field controller.
+        // Do not try to activate it again if it is already active.
+        state_ = State::SEND_PRE_PICK;
+        break;
 
       case State::SEND_PRE_PICK:
         send_goal(
@@ -298,8 +369,7 @@ void WorkpieceTaskNode::step()
         break;
 
       case State::START_PICK:
-        // Start from the pre-pick height, then lower the admittance reference
-        // gradually until the pickup height is reached.
+        // Gradually lower the admittance reference from pre-pick to pick height.
         insertion_target_z_ = pre_pick_height_;
         current_goal_ = make_pose(
           pick_x, pick_y, insertion_target_z_, pick_quaternion_);
@@ -309,9 +379,7 @@ void WorkpieceTaskNode::step()
         wrench_received_ = false;
         tcp_pose_received_ = false;
         state_ = State::PICK;
-        RCLCPP_INFO(
-          get_logger(), "Starting admittance-controlled pickup from z=%.3f to z=%.3f",
-          pre_pick_height_, pick_height_);
+        RCLCPP_INFO(get_logger(), "Gradually lowering pickup target to z=%.3f", pick_height_);
         break;
 
       case State::PICK:
@@ -346,17 +414,38 @@ void WorkpieceTaskNode::step()
           command_gripper(true);
           state_start_ = now();
           state_ = State::CLOSING_GRIPPER;
-          RCLCPP_INFO(get_logger(), "Pickup height reached; closing gripper");
+          RCLCPP_INFO(get_logger(), "Pickup target reached; closing gripper");
         }
         break;
 
       case State::CLOSING_GRIPPER:
-        if ((now() - state_start_).seconds() >= gripper_settle_time_) {
+        if (!gripper_target_confirmed_ && gripper_at_target(true)) {
+          gripper_target_confirmed_ = true;
+          state_start_ = now();
+          RCLCPP_INFO(get_logger(), "Gripper CLOSED position confirmed");
+        } else if (!gripper_target_confirmed_ &&
+          (now() - state_start_).seconds() > gripper_confirmation_timeout_)
+        {
+          RCLCPP_ERROR(
+            get_logger(),
+            "Timed out waiting for gripper to close. Check finger joint feedback.");
+          state_ = State::ERROR;
+          break;
+        }
+
+        if (gripper_target_confirmed_ &&
+          (now() - state_start_).seconds() >= gripper_settle_time_)
+        {
           state_ = State::SWITCH_TO_POTENTIAL_FIELD_AFTER_PICK;
+        } else if (!gripper_target_confirmed_ &&
+          (now() - last_gripper_command_).seconds() >= gripper_command_repeat_interval_)
+        {
+          command_gripper(true);
         }
         break;
 
       case State::SWITCH_TO_POTENTIAL_FIELD_AFTER_PICK:
+        // Retract to the same pre-pick waypoint before travelling to the workpiece.
         switch_controllers(
           {approach_controller_}, {admittance_controller_}, State::SEND_PICK_RETREAT);
         break;
@@ -365,14 +454,19 @@ void WorkpieceTaskNode::step()
         send_goal(
           make_pose(pick_x, pick_y, pre_pick_height_, pick_quaternion_),
           State::WAIT_PICK_RETREAT);
+        RCLCPP_INFO(get_logger(), "Retracting to pre-pick pose before moving to workpiece");
         break;
 
       case State::WAIT_PICK_RETREAT:
         if (goal_armed_ && goal_reached_) {
-          send_goal(
-            make_pose(workpiece_x_, workpiece_y_, pre_place_height_, place_quaternion_),
-            State::WAIT_PRE_PLACE);
+          state_ = State::SEND_PRE_PLACE;
         }
+        break;
+
+      case State::SEND_PRE_PLACE:
+        send_goal(
+          make_pose(workpiece_x_, workpiece_y_, pre_place_height_, place_quaternion_),
+          State::WAIT_PRE_PLACE);
         break;
 
       case State::WAIT_PRE_PLACE:
@@ -393,12 +487,11 @@ void WorkpieceTaskNode::step()
         switch_controllers(
           {admittance_controller_},
           {approach_controller_},
-          State::START_INSERT);
+          State::START_PLACE);
         break;
 
-      case State::START_INSERT:
-        // The admittance controller has just become active. Its initial target
-        // should be initialized from the current FK pose; then give it this pose.
+      case State::START_PLACE:
+        // Gradually lower the admittance reference from pre-insert to insert height.
         insertion_target_z_ = pre_insert_height_;
         current_goal_ = make_pose(
           workpiece_x_, workpiece_y_, insertion_target_z_, place_quaternion_);
@@ -407,28 +500,25 @@ void WorkpieceTaskNode::step()
         last_insertion_publish_ = now();
         wrench_received_ = false;
         tcp_pose_received_ = false;
-        state_ = State::INSERT;
-        RCLCPP_INFO(
-          get_logger(), "Starting downward admittance insertion from z=%.3f to z=%.3f",
-          pre_insert_height_, insert_height_);
+        state_ = State::PLACE;
+        RCLCPP_INFO(get_logger(), "Gradually lowering insertion target to z=%.3f", insert_height_);
         break;
 
-      case State::INSERT:
+      case State::PLACE:
         if ((now() - state_start_).seconds() > insertion_timeout_) {
-          RCLCPP_ERROR(get_logger(), "Insertion timed out before reaching the target depth");
+          RCLCPP_ERROR(get_logger(), "Placement movement timed out");
           state_ = State::ERROR;
           break;
         }
 
         if (wrench_received_ && measured_force_norm_ > max_insertion_force_) {
           RCLCPP_ERROR(
-            get_logger(), "Insertion aborted: measured force %.2f N exceeds limit %.2f N",
+            get_logger(), "Placement aborted: measured force %.2f N exceeds limit %.2f N",
             measured_force_norm_, max_insertion_force_);
           state_ = State::ERROR;
           break;
         }
 
-        // Move the admittance reference down gradually along base-frame -Z.
         {
           const double dt = (now() - last_insertion_publish_).seconds();
           if (dt >= 0.1 && insertion_target_z_ > insert_height_) {
@@ -446,31 +536,63 @@ void WorkpieceTaskNode::step()
           command_gripper(false);
           state_start_ = now();
           state_ = State::OPENING_GRIPPER;
-          RCLCPP_INFO(get_logger(), "Insertion depth reached; opening gripper");
+          RCLCPP_INFO(get_logger(), "Place target reached; opening gripper");
         }
         break;
 
       case State::OPENING_GRIPPER:
-        if ((now() - state_start_).seconds() >= gripper_settle_time_) {
-          state_ = State::SWITCH_TO_POTENTIAL_FIELD;
+        if (!gripper_target_confirmed_ && gripper_at_target(false)) {
+          gripper_target_confirmed_ = true;
+          state_start_ = now();
+          RCLCPP_INFO(get_logger(), "Gripper OPEN position confirmed");
+        } else if (!gripper_target_confirmed_ &&
+          (now() - state_start_).seconds() > gripper_confirmation_timeout_)
+        {
+          RCLCPP_ERROR(
+            get_logger(),
+            "Timed out waiting for gripper to open. Check finger joint feedback.");
+          state_ = State::ERROR;
+          break;
+        }
+
+        if (gripper_target_confirmed_ &&
+          (now() - state_start_).seconds() >= gripper_settle_time_)
+        {
+          if (slot_index_ < 7) {
+            state_ = State::SWITCH_TO_POTENTIAL_FIELD_FOR_NEXT_PICK;
+          } else {
+            state_ = State::DONE;
+            RCLCPP_INFO(get_logger(), "All 8 workpiece slots completed");
+          }
+        } else if (!gripper_target_confirmed_ &&
+          (now() - last_gripper_command_).seconds() >= gripper_command_repeat_interval_)
+        {
+          command_gripper(false);
         }
         break;
 
-      case State::SWITCH_TO_POTENTIAL_FIELD:
+      case State::SWITCH_TO_POTENTIAL_FIELD_FOR_NEXT_PICK:
         switch_controllers(
-          {approach_controller_}, {admittance_controller_}, State::SEND_RETREAT);
+          {approach_controller_}, {admittance_controller_}, State::SEND_NEXT_PRE_PICK);
         break;
 
-      case State::SEND_RETREAT:
-        send_goal(
-          make_pose(workpiece_x_, workpiece_y_, pre_place_height_, place_quaternion_),
-          State::RETREAT_AFTER_INSERT);
-        break;
+      case State::SEND_NEXT_PRE_PICK:
+        ++slot_index_;
+        {
+          const auto next_slot = slot_offset(slot_index_);
+          const double next_pick_x = tray_x_ + next_slot[0];
+          const double next_pick_y = tray_y_ + next_slot[1];
 
-      case State::RETREAT_AFTER_INSERT:
-        if (goal_armed_ && goal_reached_) {
-          state_ = State::DONE;
-          RCLCPP_INFO(get_logger(), "Workpiece insertion task completed");
+          RCLCPP_INFO(
+            get_logger(), "Slot completed. Moving to slot %d of 8", slot_index_ + 1);
+          RCLCPP_INFO(
+            get_logger(), "Next pre-pick target: (%.3f, %.3f, %.3f)",
+            next_pick_x, next_pick_y, pre_pick_height_);
+
+          send_goal(
+            make_pose(
+              next_pick_x, next_pick_y, pre_pick_height_, pick_quaternion_),
+            State::WAIT_PRE_PICK);
         }
         break;
 

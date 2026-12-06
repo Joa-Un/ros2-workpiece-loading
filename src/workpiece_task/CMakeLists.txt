@@ -17,7 +17,7 @@ find_package(std_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(custom_msgs REQUIRED)
-
+find_package(sensor_msgs REQUIRED)
 add_executable(workpiece_task_node
   src/workpiece_task_node.cpp
 )
@@ -35,6 +35,7 @@ ament_target_dependencies(workpiece_task_node
   tf2
   tf2_ros
   custom_msgs
+  sensor_msgs 
 )
 
 install(TARGETS workpiece_task_node

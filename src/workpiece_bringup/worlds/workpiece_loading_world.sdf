@@ -500,306 +500,306 @@
           <material><ambient>0.16 0.20 0.24 1</ambient><diffuse>0.22 0.29 0.34 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 1; 14 mm clear opening -->
+        <!-- Upright rod slot 1; 12 mm clear opening -->
         <collision name="slot_1_wall_y_neg_collision">
-          <pose>-0.1050 -0.0495 0.0225 0 0 0</pose>
+          <pose>-0.1050 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_1_wall_y_neg_visual">
-          <pose>-0.1050 -0.0495 0.0225 0 0 0</pose>
+          <pose>-0.1050 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_1_wall_y_pos_collision">
-          <pose>-0.1050 -0.0305 0.0225 0 0 0</pose>
+          <pose>-0.1050 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_1_wall_y_pos_visual">
-          <pose>-0.1050 -0.0305 0.0225 0 0 0</pose>
+          <pose>-0.1050 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_1_wall_x_neg_collision">
-          <pose>-0.1145 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.1135 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_1_wall_x_neg_visual">
-          <pose>-0.1145 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.1135 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_1_wall_x_pos_collision">
-          <pose>-0.0955 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0965 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_1_wall_x_pos_visual">
-          <pose>-0.0955 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0965 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 2; 14 mm clear opening -->
+        <!-- Upright rod slot 2; 12 mm clear opening -->
         <collision name="slot_2_wall_y_neg_collision">
-          <pose>-0.0350 -0.0495 0.0225 0 0 0</pose>
+          <pose>-0.0350 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_2_wall_y_neg_visual">
-          <pose>-0.0350 -0.0495 0.0225 0 0 0</pose>
+          <pose>-0.0350 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_2_wall_y_pos_collision">
-          <pose>-0.0350 -0.0305 0.0225 0 0 0</pose>
+          <pose>-0.0350 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_2_wall_y_pos_visual">
-          <pose>-0.0350 -0.0305 0.0225 0 0 0</pose>
+          <pose>-0.0350 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_2_wall_x_neg_collision">
-          <pose>-0.0445 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0435 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_2_wall_x_neg_visual">
-          <pose>-0.0445 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0435 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_2_wall_x_pos_collision">
-          <pose>-0.0255 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0265 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_2_wall_x_pos_visual">
-          <pose>-0.0255 -0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0265 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 3; 14 mm clear opening -->
+        <!-- Upright rod slot 3; 12 mm clear opening -->
         <collision name="slot_3_wall_y_neg_collision">
-          <pose>0.0350 -0.0495 0.0225 0 0 0</pose>
+          <pose>0.0350 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_3_wall_y_neg_visual">
-          <pose>0.0350 -0.0495 0.0225 0 0 0</pose>
+          <pose>0.0350 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_3_wall_y_pos_collision">
-          <pose>0.0350 -0.0305 0.0225 0 0 0</pose>
+          <pose>0.0350 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_3_wall_y_pos_visual">
-          <pose>0.0350 -0.0305 0.0225 0 0 0</pose>
+          <pose>0.0350 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_3_wall_x_neg_collision">
-          <pose>0.0255 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.0265 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_3_wall_x_neg_visual">
-          <pose>0.0255 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.0265 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_3_wall_x_pos_collision">
-          <pose>0.0445 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.0435 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_3_wall_x_pos_visual">
-          <pose>0.0445 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.0435 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 4; 14 mm clear opening -->
+        <!-- Upright rod slot 4; 12 mm clear opening -->
         <collision name="slot_4_wall_y_neg_collision">
-          <pose>0.1050 -0.0495 0.0225 0 0 0</pose>
+          <pose>0.1050 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_4_wall_y_neg_visual">
-          <pose>0.1050 -0.0495 0.0225 0 0 0</pose>
+          <pose>0.1050 -0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_4_wall_y_pos_collision">
-          <pose>0.1050 -0.0305 0.0225 0 0 0</pose>
+          <pose>0.1050 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_4_wall_y_pos_visual">
-          <pose>0.1050 -0.0305 0.0225 0 0 0</pose>
+          <pose>0.1050 -0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_4_wall_x_neg_collision">
-          <pose>0.0955 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.0965 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_4_wall_x_neg_visual">
-          <pose>0.0955 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.0965 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_4_wall_x_pos_collision">
-          <pose>0.1145 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.1135 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_4_wall_x_pos_visual">
-          <pose>0.1145 -0.0400 0.0225 0 0 0</pose>
+          <pose>0.1135 -0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 5; 14 mm clear opening -->
+        <!-- Upright rod slot 5; 12 mm clear opening -->
         <collision name="slot_5_wall_y_neg_collision">
-          <pose>-0.1050 0.0305 0.0225 0 0 0</pose>
+          <pose>-0.1050 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_5_wall_y_neg_visual">
-          <pose>-0.1050 0.0305 0.0225 0 0 0</pose>
+          <pose>-0.1050 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_5_wall_y_pos_collision">
-          <pose>-0.1050 0.0495 0.0225 0 0 0</pose>
+          <pose>-0.1050 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_5_wall_y_pos_visual">
-          <pose>-0.1050 0.0495 0.0225 0 0 0</pose>
+          <pose>-0.1050 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_5_wall_x_neg_collision">
-          <pose>-0.1145 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.1135 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_5_wall_x_neg_visual">
-          <pose>-0.1145 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.1135 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_5_wall_x_pos_collision">
-          <pose>-0.0955 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0965 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_5_wall_x_pos_visual">
-          <pose>-0.0955 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0965 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 6; 14 mm clear opening -->
+        <!-- Upright rod slot 6; 12 mm clear opening -->
         <collision name="slot_6_wall_y_neg_collision">
-          <pose>-0.0350 0.0305 0.0225 0 0 0</pose>
+          <pose>-0.0350 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_6_wall_y_neg_visual">
-          <pose>-0.0350 0.0305 0.0225 0 0 0</pose>
+          <pose>-0.0350 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_6_wall_y_pos_collision">
-          <pose>-0.0350 0.0495 0.0225 0 0 0</pose>
+          <pose>-0.0350 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_6_wall_y_pos_visual">
-          <pose>-0.0350 0.0495 0.0225 0 0 0</pose>
+          <pose>-0.0350 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_6_wall_x_neg_collision">
-          <pose>-0.0445 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0435 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_6_wall_x_neg_visual">
-          <pose>-0.0445 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0435 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_6_wall_x_pos_collision">
-          <pose>-0.0255 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0265 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_6_wall_x_pos_visual">
-          <pose>-0.0255 0.0400 0.0225 0 0 0</pose>
+          <pose>-0.0265 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 7; 14 mm clear opening -->
+        <!-- Upright rod slot 7; 12 mm clear opening -->
         <collision name="slot_7_wall_y_neg_collision">
-          <pose>0.0350 0.0305 0.0225 0 0 0</pose>
+          <pose>0.0350 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_7_wall_y_neg_visual">
-          <pose>0.0350 0.0305 0.0225 0 0 0</pose>
+          <pose>0.0350 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_7_wall_y_pos_collision">
-          <pose>0.0350 0.0495 0.0225 0 0 0</pose>
+          <pose>0.0350 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_7_wall_y_pos_visual">
-          <pose>0.0350 0.0495 0.0225 0 0 0</pose>
+          <pose>0.0350 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_7_wall_x_neg_collision">
-          <pose>0.0255 0.0400 0.0225 0 0 0</pose>
+          <pose>0.0265 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_7_wall_x_neg_visual">
-          <pose>0.0255 0.0400 0.0225 0 0 0</pose>
+          <pose>0.0265 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_7_wall_x_pos_collision">
-          <pose>0.0445 0.0400 0.0225 0 0 0</pose>
+          <pose>0.0435 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_7_wall_x_pos_visual">
-          <pose>0.0445 0.0400 0.0225 0 0 0</pose>
+          <pose>0.0435 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
 
-        <!-- Upright rod slot 8; 14 mm clear opening -->
+        <!-- Upright rod slot 8; 12 mm clear opening -->
         <collision name="slot_8_wall_y_neg_collision">
-          <pose>0.1050 0.0305 0.0225 0 0 0</pose>
+          <pose>0.1050 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_8_wall_y_neg_visual">
-          <pose>0.1050 0.0305 0.0225 0 0 0</pose>
+          <pose>0.1050 0.0315 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_8_wall_y_pos_collision">
-          <pose>0.1050 0.0495 0.0225 0 0 0</pose>
+          <pose>0.1050 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_8_wall_y_pos_visual">
-          <pose>0.1050 0.0495 0.0225 0 0 0</pose>
+          <pose>0.1050 0.0485 0.0225 0 0 0</pose>
           <geometry><box><size>0.0240 0.0050 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_8_wall_x_neg_collision">
-          <pose>0.0955 0.0400 0.0225 0 0 0</pose>
+          <pose>0.0965 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_8_wall_x_neg_visual">
-          <pose>0.0955 0.0400 0.0225 0 0 0</pose>
+          <pose>0.0965 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
         <collision name="slot_8_wall_x_pos_collision">
-          <pose>0.1145 0.0400 0.0225 0 0 0</pose>
+          <pose>0.1135 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
         </collision>
         <visual name="slot_8_wall_x_pos_visual">
-          <pose>0.1145 0.0400 0.0225 0 0 0</pose>
+          <pose>0.1135 0.0400 0.0225 0 0 0</pose>
           <geometry><box><size>0.0050 0.0140 0.0250</size></box></geometry>
           <material><ambient>0.24 0.29 0.33 1</ambient><diffuse>0.32 0.40 0.45 1</diffuse></material>
         </visual>
