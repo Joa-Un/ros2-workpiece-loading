@@ -53,12 +53,22 @@ potential_field_controller:
 
 admittance_controller:
   ros__parameters:
-    joints: [fr3_joint1, fr3_joint2, fr3_joint3, fr3_joint4, fr3_joint5, fr3_joint6, fr3_joint7]
+    joints: [fr3_joint1, fr3_joint2, fr3_joint3,
+             fr3_joint4, fr3_joint5, fr3_joint6, fr3_joint7]
     command_interfaces: [effort]
     state_interfaces: [position, velocity]
+
     root_link: "base"
     tip_link: "fr3_hand_tcp"
     use_fake_wrench: false
+
+    # Virtual mass: X, Y, Z, Rx, Ry, Rz
+    virtual_mass: [1.0, 1.0, 2.0, 0.1, 0.1, 0.1]
+
+    # Virtual stiffness: X, Y, Z, Rx, Ry, Rz
+    stiffness: [8.0, 8.0, 30.0, 3.0, 3.0, 3.0]
+
+    damping_ratio: 1.0
     
 gripper_controller:
   ros__parameters:

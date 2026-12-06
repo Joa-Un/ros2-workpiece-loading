@@ -9,6 +9,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <cmath>
+#include <vector>
 
 #include <rclcpp/rclcpp.hpp>
 #include <controller_interface/controller_interface.hpp>
@@ -160,7 +162,14 @@ CallbackReturn AdmittanceController::on_init() {
 
         root_link_ = auto_declare<std::string>("root_link", root_link_);
         tip_link_ = auto_declare<std::string>("tip_link", tip_link_);
+        
+        auto_declare<std::vector<double>>(
+            "virtual_mass", {2.0, 2.0, 2.0, 0.1, 0.1, 0.1});
 
+        auto_declare<std::vector<double>>(
+            "stiffness", {20.0, 20.0, 20.0, 5.0, 5.0, 5.0});
+
+        auto_declare<double>("damping_ratio", 1.0);
         auto_declare<bool>("use_fake_wrench", true);
     } 
     catch (const std::exception& e) {
@@ -288,20 +297,48 @@ CallbackReturn AdmittanceController::on_activate(
     updateJointStates();
     elapsed_time_ = 0.0;
 
-    // Virtual mass
-    Mt_.setIdentity();
-    Mt_.diagonal() << 2.0, 2.0, 2.0, 0.1, 0.1, 0.1;
+    // Read parameters from YAML
+    const auto virtual_mass =
+        get_node()->get_parameter("virtual_mass").as_double_array();
 
-    // Stiffness
-    Kp_.setZero();
-    Kp_.diagonal() << 20.0, 20.0, 20.0, 5.0, 5.0, 5.0;
+    const auto stiffness =
+        get_node()->get_parameter("stiffness").as_double_array();
 
-    Kd_.setZero();
-    double zeta = 1.0;
-    for (int i = 0; i < NUM_TASK; ++i) {
-        Kd_(i, i) = 2.0 * zeta * std::sqrt(Kp_(i, i) * Mt_(i, i));
+    const double zeta =
+        get_node()->get_parameter("damping_ratio").as_double();
+
+    // Validate parameters
+    if (virtual_mass.size() != NUM_TASK ||
+        stiffness.size() != NUM_TASK ||
+        zeta <= 0.0) {
+        RCLCPP_ERROR(
+            get_node()->get_logger(),
+            "Invalid admittance parameters: expected 6 mass and stiffness values and positive damping ratio.");
+        return CallbackReturn::ERROR;
     }
 
+    // Initialize admittance matrices
+    Mt_.setZero();
+    Kp_.setZero();
+    Kd_.setZero();
+
+    for (int i = 0; i < NUM_TASK; ++i) {
+        if (virtual_mass[i] <= 0.0 || stiffness[i] <= 0.0) {
+            RCLCPP_ERROR(
+                get_node()->get_logger(),
+                "Virtual mass and stiffness values must be positive.");
+            return CallbackReturn::ERROR;
+        }
+
+        Mt_(i, i) = virtual_mass[i];
+        Kp_(i, i) = stiffness[i];
+
+        // Critical damping ratio
+        Kd_(i, i) = 2.0 * zeta *
+                    std::sqrt(stiffness[i] * virtual_mass[i]);
+    }
+
+    // Cartesian tracking gains
     Kp_track_.setZero();
     Kp_track_.diagonal() << 25.0, 25.0, 25.0,
                             16.0, 16.0, 16.0;
@@ -312,7 +349,7 @@ CallbackReturn AdmittanceController::on_activate(
 
     z_tilde_ = Vector6d::Zero();
     z_tilde_dot_ = Vector6d::Zero();
-    
+
     M_kdl_.resize(NUM_JOINTS);
     G_kdl_.resize(NUM_JOINTS);
     C_kdl_.resize(NUM_JOINTS);
@@ -337,6 +374,12 @@ CallbackReturn AdmittanceController::on_activate(
     rt_force_torque_.writeFromNonRT(h_e_ptr);
     rt_fake_wrench_.writeFromNonRT(h_e_ptr);
     h_e_old_ = Vector6d::Zero();
+
+    RCLCPP_INFO(
+        get_node()->get_logger(),
+        "Admittance activated. Mass: [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]",
+        virtual_mass[0], virtual_mass[1], virtual_mass[2],
+        virtual_mass[3], virtual_mass[4], virtual_mass[5]);
 
     return CallbackReturn::SUCCESS;
 }

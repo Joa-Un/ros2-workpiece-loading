@@ -51,7 +51,7 @@ controller_interface::return_type PotentialFieldController::update(
         tau_rep_ -= B_ * q_dot_;
     }
 
-    tau_ = tau_att_;// + tau_rep_;
+    tau_ = tau_att_+ tau_rep_;
 
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         command_interfaces_[i].set_value(tau_(i));
