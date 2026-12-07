@@ -64,13 +64,36 @@ controller_interface::return_type PotentialFieldController::update(
     for (std::size_t i = 0; i < NUM_JOINTS; ++i) {
         command_interfaces_[i].set_value(tau_(i));
     }
-    // Acknowledge the goal only after the TCP reaches its position and orientation.
-    if (goal_active_.load(std::memory_order_relaxed) &&
-        xe_.head<3>().norm() < 0.01 && xe_.tail<3>().norm() < 0.05) {
-        if (goal_reached_publisher_ && goal_reached_publisher_->trylock()) {
-            goal_reached_publisher_->msg_.data = true;
-            goal_reached_publisher_->unlockAndPublish();
-            goal_active_.store(false, std::memory_order_relaxed);
+    // Acknowledge a goal only after the TCP is at the target and the robot
+    // has settled. Position-only completion allowed the task node to start
+    // horizontal travel while the arm was still moving vertically.
+    constexpr double position_tolerance = 0.01;       // m
+    constexpr double orientation_tolerance = 0.05;     // rad
+    constexpr double joint_velocity_tolerance = 0.03;  // rad/s
+    constexpr double required_settle_time = 0.30;      // s
+
+    const bool pose_reached =
+        xe_.head<3>().norm() < position_tolerance &&
+        xe_.tail<3>().norm() < orientation_tolerance;
+    const bool robot_stopped =
+        q_dot_.cwiseAbs().maxCoeff() < joint_velocity_tolerance;
+
+    if (goal_active_.load(std::memory_order_relaxed)) {
+        if (pose_reached && robot_stopped) {
+            goal_stable_time_.store(
+                goal_stable_time_.load(std::memory_order_relaxed) +
+                std::max(period.seconds(), 0.0), std::memory_order_relaxed);
+        } else {
+            goal_stable_time_.store(0.0, std::memory_order_relaxed);
+        }
+
+        if (goal_stable_time_.load(std::memory_order_relaxed) >= required_settle_time) {
+            if (goal_reached_publisher_ && goal_reached_publisher_->trylock()) {
+                goal_reached_publisher_->msg_.data = true;
+                goal_reached_publisher_->unlockAndPublish();
+                goal_active_.store(false, std::memory_order_relaxed);
+                goal_stable_time_.store(0.0, std::memory_order_relaxed);
+            }
         }
     }
 
@@ -587,6 +610,7 @@ void PotentialFieldController::goal_pose_callback(const std::shared_ptr<geometry
 
     rt_goal_pose_buffer_.writeFromNonRT(xd);
 
+    goal_stable_time_.store(0.0, std::memory_order_relaxed);
     goal_active_.store(true, std::memory_order_relaxed);
     if (goal_reached_publisher_ && goal_reached_publisher_->trylock()) {
         goal_reached_publisher_->msg_.data = false;

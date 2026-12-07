@@ -175,7 +175,6 @@ void WorkpieceTaskNode::publish_current_goal()
 bool WorkpieceTaskNode::is_waiting_for_goal() const
 {
     return state_ == State::MOVE_TO_PICK ||
-           state_ == State::RETRACT ||
            state_ == State::MOVE_TO_PLACE;
 }
 
@@ -198,6 +197,8 @@ void WorkpieceTaskNode::update_tcp_pose()
     const auto transform = tf_buffer_->lookupTransform(
       frame_id_, tip_link_, tf2::TimePointZero);
 
+    current_tcp_x_ = transform.transform.translation.x;
+    current_tcp_y_ = transform.transform.translation.y;
     current_tcp_z_ = transform.transform.translation.z;
     tcp_pose_received_ = true;
 
@@ -370,6 +371,28 @@ void WorkpieceTaskNode::step()
                current_tcp_z_ <= target_height + insertion_position_tolerance_;
     };
 
+    // Gradually raise the TCP while the admittance controller remains active.
+    auto raise_towards = [this](double target_height, const char * label) -> bool {
+        if ((now() - state_start_).seconds() > insertion_timeout_) {
+            RCLCPP_ERROR(get_logger(), "%s movement timed out", label);
+            state_ = State::ERROR;
+            return false;
+        }
+
+        const double dt = (now() - last_insertion_publish_).seconds();
+        if (dt >= 0.1 && insertion_target_z_ < target_height) {
+            insertion_target_z_ = std::min(
+                target_height, insertion_target_z_ + insertion_speed_ * dt);
+            current_goal_.pose.position.z = insertion_target_z_;
+            publish_current_goal();
+            last_insertion_publish_ = now();
+        }
+
+        return insertion_target_z_ >= target_height - 1e-6 &&
+               tcp_pose_received_ &&
+               current_tcp_z_ >= target_height - insertion_position_tolerance_;
+    };
+
     switch (state_) {
       case State::INIT:
         if (!gripper_command_sent_) {
@@ -401,8 +424,36 @@ void WorkpieceTaskNode::step()
                 State::MOVE_TO_PICK);
             goal_sent_ = true;
         } else if (goal_armed_ && goal_reached_) {
+            // The robot has reached pre-pick. Switch to admittance before opening.
+            gripper_command_sent_ = false;
+            gripper_target_confirmed_ = false;
             switch_controllers(
-                {admittance_controller_}, {approach_controller_}, State::PICK);
+                {admittance_controller_}, {approach_controller_}, State::OPEN_BEFORE_PICK);
+        }
+        break;
+
+      case State::OPEN_BEFORE_PICK:
+        if (!gripper_command_sent_) {
+            command_gripper(false);
+            state_start_ = now();
+        } else if (!gripper_target_confirmed_ && gripper_at_target(false)) {
+            gripper_target_confirmed_ = true;
+            state_start_ = now();
+            RCLCPP_INFO(get_logger(), "Gripper open at pre-pick; waiting to settle");
+        } else if (!gripper_target_confirmed_ &&
+                   (now() - state_start_).seconds() > gripper_confirmation_timeout_) {
+            RCLCPP_ERROR(get_logger(), "Timed out waiting for gripper to open at pre-pick");
+            state_ = State::ERROR;
+        } else if (!gripper_target_confirmed_ &&
+                   (now() - last_gripper_command_).seconds() >= gripper_command_repeat_interval_) {
+            command_gripper(false);
+        }
+
+        if (gripper_target_confirmed_ &&
+            (now() - state_start_).seconds() >= gripper_settle_time_) {
+            vertical_motion_started_ = false;
+            state_ = State::PICK;
+            RCLCPP_INFO(get_logger(), "Gripper opening complete; starting pickup lowering");
         }
         break;
 
@@ -443,10 +494,9 @@ void WorkpieceTaskNode::step()
 
         if (gripper_target_confirmed_ &&
             (now() - state_start_).seconds() >= gripper_settle_time_) {
-            // Retract vertically to clear the tray before any horizontal travel.
-            goal_sent_ = false;
-            switch_controllers(
-                {approach_controller_}, {admittance_controller_}, State::RETRACT);
+            // Keep admittance active while rising vertically back to pre-pick.
+            vertical_motion_started_ = false;
+            state_ = State::RETRACT;
         } else if (!gripper_target_confirmed_ &&
                    (now() - last_gripper_command_).seconds() >= gripper_command_repeat_interval_) {
             command_gripper(true);
@@ -454,32 +504,34 @@ void WorkpieceTaskNode::step()
         break;
 
       case State::RETRACT:
-        if (!goal_sent_) {
-            send_goal(
-                make_pose(pick_x, pick_y, pre_pick_height_, pick_quaternion_),
-                State::RETRACT);
-            goal_sent_ = true;
-            RCLCPP_INFO(get_logger(), "Retracting to pre-pick height before travelling");
-        } else if (goal_armed_ && goal_reached_) {
+        if (!vertical_motion_started_) {
+            insertion_target_z_ = pick_height_;
+            current_goal_ = make_pose(
+                pick_x, pick_y, insertion_target_z_, pick_quaternion_);
+            publish_current_goal();
+            state_start_ = now();
+            last_insertion_publish_ = now();
+            vertical_motion_started_ = true;
+            RCLCPP_INFO(get_logger(), "Raising rod back to pre-pick height");
+        }
+
+        if (raise_towards(pre_pick_height_, "Pickup retraction")) {
+            vertical_motion_started_ = false;
             goal_sent_ = false;
-            pre_insert_sent_ = false;
-            state_ = State::MOVE_TO_PLACE;
+            switch_controllers(
+                {approach_controller_}, {admittance_controller_}, State::MOVE_TO_PLACE);
         }
         break;
 
       case State::MOVE_TO_PLACE:
-        // Two separate waypoints: first above the workpiece, then near its opening.
+        // Potential-field motion ends at the pre-place height.
         if (!goal_sent_) {
             send_goal(
                 make_pose(workpiece_x_, workpiece_y_, pre_place_height_, place_quaternion_),
                 State::MOVE_TO_PLACE);
             goal_sent_ = true;
-        } else if (goal_armed_ && goal_reached_ && !pre_insert_sent_) {
-            send_goal(
-                make_pose(workpiece_x_, workpiece_y_, pre_insert_height_, place_quaternion_),
-                State::MOVE_TO_PLACE);
-            pre_insert_sent_ = true;
-        } else if (goal_armed_ && goal_reached_ && pre_insert_sent_) {
+        } else if (goal_armed_ && goal_reached_) {
+            vertical_motion_started_ = false;
             switch_controllers(
                 {admittance_controller_}, {approach_controller_}, State::PLACE);
         }
@@ -487,7 +539,7 @@ void WorkpieceTaskNode::step()
 
       case State::PLACE:
         if (!vertical_motion_started_) {
-            insertion_target_z_ = pre_insert_height_;
+            insertion_target_z_ = pre_place_height_;
             current_goal_ = make_pose(
                 workpiece_x_, workpiece_y_, insertion_target_z_, place_quaternion_);
             publish_current_goal();
@@ -522,20 +574,41 @@ void WorkpieceTaskNode::step()
 
         if (gripper_target_confirmed_ &&
             (now() - state_start_).seconds() >= gripper_settle_time_) {
-            if (slot_index_ >= 7) {
-                state_ = State::DONE;
-                RCLCPP_INFO(get_logger(), "All 8 rods have been placed");
-            } else {
-                switch_controllers(
-                    {approach_controller_}, {admittance_controller_}, State::NEXT_ROD);
-            }
+            // Keep admittance active while lifting away from the workpiece.
+            vertical_motion_started_ = false;
+            state_ = State::PLACE_RETRACT;
         } else if (!gripper_target_confirmed_ &&
                    (now() - last_gripper_command_).seconds() >= gripper_command_repeat_interval_) {
             command_gripper(false);
         }
         break;
 
+      case State::PLACE_RETRACT:
+        if (!vertical_motion_started_) {
+            insertion_target_z_ = insert_height_;
+            current_goal_ = make_pose(
+                workpiece_x_, workpiece_y_, insertion_target_z_, place_quaternion_);
+            publish_current_goal();
+            state_start_ = now();
+            last_insertion_publish_ = now();
+            vertical_motion_started_ = true;
+            RCLCPP_INFO(get_logger(), "Raising TCP back to pre-place height");
+        }
+
+        if (raise_towards(pre_place_height_, "Placement retraction")) {
+            vertical_motion_started_ = false;
+            goal_sent_ = false;
+            switch_controllers(
+                {approach_controller_}, {admittance_controller_}, State::NEXT_ROD);
+        }
+        break;
+
       case State::NEXT_ROD:
+        if (slot_index_ >= 7) {
+            state_ = State::DONE;
+            RCLCPP_INFO(get_logger(), "All 8 rods have been placed");
+            break;
+        }
         ++slot_index_;
         goal_sent_ = false;
         pre_insert_sent_ = false;

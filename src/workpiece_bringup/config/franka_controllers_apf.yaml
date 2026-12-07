@@ -39,12 +39,12 @@ potential_field_controller:
     p_gains: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0]
     d_gains: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
 
-    max_linear_speed: 0.2
-    max_angular_speed: 0.40
-    max_joint_velocity: 0.5
-    max_joint_acceleration: 0.5
-    position_tolerance: 0.008
-    orientation_tolerance: 0.04
+    max_linear_speed: 0.25
+    max_angular_speed: 0.45
+    max_joint_velocity: 0.6
+    max_joint_acceleration: 0.7
+    position_tolerance: 0.01
+    orientation_tolerance: 0.09
     robot_point_radius: 0.025
     obstacle_influence_distance: 0.10
     repulsion_gain: 0.8

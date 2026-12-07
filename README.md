@@ -4,12 +4,10 @@ source install/setup.bash
 colcon build
 ros2 launch workpiece_bringup kinematic_controller.launch.py
 
-Goal publisher:
-cd /workspace
-source install/setup.bash
-ros2 run goal_publishers goal_pose_publisher.py 
+ros2 launch workpiece_bringup workpiece_task.launch.py 
 
 
+ros2 launch workpiece
 
 Manual control switching
 ros2 control switch_controllers \

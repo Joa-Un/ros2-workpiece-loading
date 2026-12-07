@@ -28,12 +28,14 @@ private:
   {
     INIT,
     MOVE_TO_PICK,
+    OPEN_BEFORE_PICK,
     PICK,
     CLOSE_GRIPPER,
     RETRACT,
     MOVE_TO_PLACE,
     PLACE,
     OPEN_GRIPPER,
+    PLACE_RETRACT,
     NEXT_ROD,
     DONE,
     ERROR
@@ -106,6 +108,8 @@ private:
   bool vertical_motion_started_{false};
   double finger_position_1_{0.0};
   double finger_position_2_{0.0};
+  double current_tcp_x_{0.0};
+  double current_tcp_y_{0.0};
   double current_tcp_z_{0.0};
   double measured_force_norm_{0.0};
   double insertion_target_z_{0.0};

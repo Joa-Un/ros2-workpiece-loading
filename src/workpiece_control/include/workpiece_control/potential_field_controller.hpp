@@ -1,6 +1,3 @@
-
-    
-  
 #ifndef WORKPIECE_CONTROL_POTENTIAL_FIELD_CONTROLLER_HPP_
 #define WORKPIECE_CONTROL_POTENTIAL_FIELD_CONTROLLER_HPP_
 
@@ -23,7 +20,6 @@
 #include <visualization_msgs/msg/marker_array.hpp>
 #include <tf2_msgs/msg/tf_message.hpp>
 #include <urdf/model.h>
-#include <visualization_msgs/msg/marker_array.hpp>
 #include <custom_msgs/msg/obstacle_array.hpp>
 
 #include <kdl/chain.hpp>
@@ -101,7 +97,7 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
   double k_rep_{0.001};
   double Q_star_joints_{0.04};
   double Q_star_spheres_{0.02};
-  double Q_star_box_{0.02}; 
+  double Q_star_box_{0.02};
   double elapsed_time_{0.0};
   double max_linear_speed_{0.10};
   double max_angular_speed_{0.40};
@@ -109,6 +105,7 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
   double max_joint_acceleration_{0.5};
 
   Vector7d q_dot_cmd_prev_{Vector7d::Zero()};
+  std::atomic<double> goal_stable_time_{0.0};
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_pose_subscriber_;
   rclcpp::Subscription<custom_msgs::msg::ObstacleArray>::SharedPtr init_obstacle_subscriber_;
   rclcpp::Subscription<tf2_msgs::msg::TFMessage>::SharedPtr sub_obj_pose_;
@@ -136,4 +133,3 @@ class PotentialFieldController : public controller_interface::ControllerInterfac
 
 }  // namespace workpiece_control
 #endif
-
